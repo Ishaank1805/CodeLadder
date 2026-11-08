@@ -7,7 +7,7 @@ for b in qwen_families kappa_sweep calibration_data difficulty energy scores dee
   echo "##### $b"
   bash "scripts/experiments/$b.sh" || FAILS=$((FAILS + 1))
 done
-py scripts/figures/report_figures.py results
+py scripts/figures/paper_figures.py results
 py scripts/figures/diagram.py results
-py scripts/report_tables.py results
+py scripts/paper_tables.py results
 echo ALLDONE

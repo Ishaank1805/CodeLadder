@@ -52,6 +52,6 @@ pair ladders-vs-selection-bcb $B-t1-t2-t3-t4-$Q-subsets-k64-lb1 $B-t1-t2-t3-t4-$
 pair all7-vs-qwen-selection-bcb $B-t1-d1-t2-d2-t3-t4-d3-$Q-singles-k64-all7 $B-t1-t2-t3-t4-$Q-singles-k64
 pair ptrue-vs-selfconf-selection-bcb $B-t1-t2-t3-t4-resample-agreement_ptrue-singles-k64 $B-t1-t2-t3-t4-$Q-singles-k64
 
-py scripts/figures/report_figures.py results
-py scripts/report_tables.py results
+py scripts/figures/paper_figures.py results
+py scripts/paper_tables.py results
 echo ALLDONE
