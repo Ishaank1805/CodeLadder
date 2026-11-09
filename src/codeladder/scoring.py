@@ -93,9 +93,12 @@ SCORES = (
 
 
 def checks_ok(c: Candidate) -> bool:
-    """Passes the visible tests and, where the task has model-written stress inputs, finishes
-    on all of them within the time limit (a stress timeout counts as a failed check: 80 to 90%
-    of such candidates are hidden-wrong, RESULTS.md 19 Oct)."""
+    """Return True iff the candidate passes all visible tests.
+
+    For stdin tasks that have model-written stress inputs the candidate must also
+    complete on every stress input within the time limit: around 80-90 % of
+    stress-timed-out candidates are hidden-wrong (see RESULTS.md, 19 Oct entry).
+    """
     return c.passes_visible and '"timeout"' not in c.extra.get("stress_sig", "")
 
 
