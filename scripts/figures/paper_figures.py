@@ -1,6 +1,6 @@
-"""Report figures from evaluate / baselines / analysis outputs in results/.
+"""Paper figures from evaluate / baselines / analysis outputs in results/.
 
-    python scripts/figures/report_figures.py results
+    python scripts/figures/paper_figures.py results
 
 Writes results/figures/fig_<name>.{pdf,png}; a figure whose inputs are missing is skipped.
   validity   realised test risk of every calibrated run against its target alpha

@@ -1,6 +1,6 @@
 """Report tables from results/, as Markdown and LaTeX (booktabs).
 
-    python scripts/report_tables.py results
+    python scripts/paper_tables.py results
 
 Writes results/tables/<name>.md and <name>.tex; a table whose inputs are missing is skipped,
 and benchmarks are picked up when their result directories exist (BigCodeBench included).
