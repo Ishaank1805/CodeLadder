@@ -26,6 +26,7 @@ _MARKER = "@@CODELADDER_RESULT@@"
 
 # Runs inside the child process. Kept as a string so the child imports nothing from us.
 _RUNNER = r"""
+# sys.set_int_max_str_digits: needed for HumanEval tasks 83 and 139
 import copy, hashlib, io, json, math, pickle, signal, sys, time
 
 _MARKER = "@@CODELADDER_RESULT@@"
