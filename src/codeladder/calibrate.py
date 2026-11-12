@@ -17,7 +17,11 @@ from scipy.stats import binom
 
 
 def binomial_pvalue(n_errors: int, n: int, alpha: float) -> float:
-    """p-value for H0: risk >= alpha, given n_errors 0/1 losses out of n."""
+    """One-sided p-value for H0: marginal risk >= alpha.
+
+    Uses the exact binomial CDF: P(X <= n_errors | n, alpha) where X ~ Bin(n, alpha).
+    A small p-value gives evidence *against* the null, i.e. in favour of risk < alpha.
+    """
     return float(binom.cdf(n_errors, n, alpha))
 
 
@@ -29,9 +33,15 @@ class LTTResult:
 
 
 def learn_then_test(losses: np.ndarray, costs: np.ndarray, alpha: float, delta: float) -> LTTResult:
-    """
-    losses: (m configs, n tasks) array of 0/1 losses, rows ordered conservative -> aggressive.
-    costs:  (m configs, n tasks) array of costs.
+    """Fixed-sequence Learn-then-Test calibration.
+
+    Args:
+        losses: (m configs, n tasks) 0/1 losses, rows ordered conservative -> aggressive.
+        costs:  (m configs, n tasks) non-negative costs (same shape).
+        alpha:  target risk level.
+        delta:  family-wise error rate budget.
+
+    Returns the cheapest certified config, or chosen=None if none is certified.
     """
     m, n = losses.shape
     pvals: list[float] = []
