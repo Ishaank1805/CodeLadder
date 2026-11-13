@@ -116,6 +116,7 @@ def run_guaranteed(
         idx = rng.permutation(n)
         half = int(round(ev["calib_frac"] * n))
         splits.append((idx[:half], idx[half:], rng.integers(0, perms, size=n)))
+    # Bonferroni split: delta/T per rung so FWER <= delta across all rungs.
     methods = ["toe", "toe-lean"] + [f"single-{t}" for t in tier_names]
     out: dict[str, Any] = {"tiers": tier_names, "n_tasks": n, "lean_budget": lean_budget,
                            "methods": {k: [] for k in methods}}  # fmt: skip
