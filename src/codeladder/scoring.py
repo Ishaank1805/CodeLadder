@@ -103,9 +103,14 @@ def checks_ok(c: Candidate) -> bool:
 
 
 def agreement_key(c: Candidate) -> str:
-    """Behaviour used for agreement clusters: outputs on the stress inputs for stdin tasks that
-    have them, nothing for other stdin tasks (mutated stdin probes split correct programs), and
-    outputs on the argument probes otherwise."""
+    """Return the string used to cluster candidates into agreement groups.
+
+    - Tasks with model-written stress inputs: outputs on those inputs (most
+      discriminative; also checked by checks_ok, so only passing candidates cluster).
+    - Other stdin tasks: empty string — mutated stdin probes split correct programs
+      that handle whitespace or newline variations differently, causing false disagreement.
+    - Function/method tasks: outputs on the argument probe inputs.
+    """
     if "stress_sig" in c.extra:
         return c.extra["stress_sig"]
     if str(c.extra.get("probes", "")).startswith("stdin"):
