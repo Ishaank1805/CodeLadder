@@ -49,7 +49,7 @@ Settings: HumanEval+/MBPP+ 20 samples, repair chains up to 3 rounds, 20 probes; 
 - [x] Published baselines, implemented faithfully and replayed on the same tasks and costs, over 100 random splits of their own (`baselines.py`): Model Cascading for Code (k solutions and k self-generated tests of up to 4 assert lines per model, score n_s x n_t, escalate below theta x k x N_t, theta tuned on the calibration half) and Bayesian self-escalation (greedy generation with per-token logprob / entropy / top-2 margin, logistic belief on their running means, abort and escalate below tau, tuned likewise). Generation: `make-selftests`, `make-traces` (all four Qwen tiers); execution: `baseline-exec`; replay: `codeladder baselines`. Neither abstains, so their risk is the error rate; tuning on calibration data gives no guarantee, which the violation rate shows.
 - [x] Fixed actions (always repair, always resample) against a learned repair-or-resample policy, on the same splits (X4, `codeladder actions`).
 - [x] Learned up-front router as a baseline (X9, `codeladder route`).
-- [x] Figures: per-run guarantee and cost-risk (`plot_results.py`), frontier across κ (`plot_frontier.py`), and report figures from all results (`report_figures.py`, 13 figures: validity over every run, published baselines, temporal shift, repair, energy, stdin signals, conditional risk, router, economics, guaranteed baselines, bootstrap intervals, oracle sensitivity, P(True)) and report tables (`report_tables.py`); BigCodeBench panels and rows appear when its results exist. To do: API LiveCodeBench panels when those pools are complete.
+- [x] Figures: per-run guarantee and cost-risk (`plot_results.py`), frontier across κ (`plot_frontier.py`), and paper figures from all results (`paper_figures.py`, 13 figures: validity over every run, published baselines, temporal shift, repair, energy, stdin signals, conditional risk, router, economics, guaranteed baselines, bootstrap intervals, oracle sensitivity, P(True)) and report tables (`paper_tables.py`); BigCodeBench panels and rows appear when its results exist. To do: API LiveCodeBench panels when those pools are complete.
 
 ## 3. Experiments
 
@@ -80,14 +80,14 @@ All experiments replay cached pools (CPU minutes, no GPU).
 ## 5. Engineering and reproducibility
 
 - [x] CI green on every push.
-- [x] Results reproducible from configs + cached pools: one batch per experiment group in `scripts/experiments/` (`all.sh` runs everything), tables with `scripts/show_results.py`, figures with `scripts/figures/report_figures.py`.
+- [x] Results reproducible from configs + cached pools: one batch per experiment group in `scripts/experiments/` (`all.sh` runs everything), tables with `scripts/show_results.py`, figures with `scripts/figures/paper_figures.py`.
 - [~] Release the replay data: `scripts/package_data.sh` (pools, caches, stress inputs, baseline generations, energy logs, summaries); run once all pools are final.
 - [x] README: generation, per-experiment reproduction commands and figures.
 
 ## 6. Deliverables
 
 - [~] Mid-submission (6 Nov): 4-page progress report with the outcome of H1 to H4, the main comparison and the extensions in progress; outline, evidence per section and the figure and table budget in [REPORT_PLAN.md](REPORT_PLAN.md). Figures and tables ready; system diagram and LaTeX project to prepare.
-- [ ] Final (30 Nov): 8-page ACM project report (ICSE Tools Track style), reproducible demo, AI-usage disclosure.
+- [ ] Final (30 Nov): 8-page ACM paper (ICSE Tools Track style), reproducible demo, AI-usage disclosure.
 - [~] Demo (course deliverable, biggest impact). Done: first version 26 Oct; upgraded 27 Oct with a ladder builder (any evaluated setting, including DeepSeek, mixed families and the API tier, certified on the spot at any α with held-out results at 0.05 / 0.10 / 0.20), task filters and random pick, step-by-step playback (pause, step, skip, keyboard), a many-problems replay with running risk against α and the rung that answered, live mode enabled only when every rung's model is reachable, light and dark themes. To do after the remaining results (upgrade the demo again): BigCodeBench (copy its pools and results to the laptop, rebuild `demo-bundle`; its settings then appear in the builder), the API tier on LiveCodeBench once its pinned evaluation exists, P(True) ladders with 32B after job 40599, a live session for the video (API tier by running the demo on the cluster; local tiers with `serve_vllm.sbatch` once the GPUs are free), then the 3 to 5 minute video (about 10 Nov).
 
 ## 7. Extensions (approved 19 Oct; compute is not the constraint)
@@ -117,9 +117,9 @@ Watch list: API LiveCodeBench throughput (Groq daily token limit; more keys from
 
 ## 8. Next steps in order
 
-Done by 24 Oct: E1 to E7 on all seven local tiers and all benchmarks, published baselines, X1, X2, X4 to X10, the API tier on HumanEval+/MBPP+, report figures, organised repository (`scripts/experiments/`, `scripts/show_results.py`). Done 25 to 27 Oct: X13, X14, X16, X17, X12 except 32B, the demo, report figures and tables (`scripts/report_tables.py`), the BigCodeBench evaluation batch (`scripts/experiments/bigcodebench.sh`), ready to run when the pools exist.
+Done by 24 Oct: E1 to E7 on all seven local tiers and all benchmarks, published baselines, X1, X2, X4 to X10, the API tier on HumanEval+/MBPP+, paper figures, organised repository (`scripts/experiments/`, `scripts/show_results.py`). Done 25 to 27 Oct: X13, X14, X16, X17, X12 except 32B, the demo, report figures and tables (`scripts/paper_tables.py`), the BigCodeBench evaluation batch (`scripts/experiments/bigcodebench.sh`), ready to run when the pools exist.
 
 1. API tier on LiveCodeBench (X11 / E8): evaluate the 400-problem subset when it completes (about 28 Oct) with `scripts/experiments/api.sh`, write it up; repeat for all 1,054 (about 6 to 7 Nov).
 2. Mid-submission report (4 pages, 6 Nov): outline and evidence per section in [REPORT_PLAN.md](REPORT_PLAN.md); RESULTS.md opens with the hypotheses and their outcome and a map from each finding to its figure (`results/figures/`, 13 figures) and table (`results/tables/`, Markdown and LaTeX). Still to prepare: a system diagram and the LaTeX project.
 3. Package the replay data (`scripts/package_data.sh`) once all pools are final.
-4. Final project report (8 pages, 30 Nov), demo and AI-usage disclosure.
+4. Final paper (8 pages, 30 Nov), demo and AI-usage disclosure.
