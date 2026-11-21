@@ -1,4 +1,4 @@
-"""Report figures from an evaluate run (results/<run>/summary.json + replay.npz).
+"""Paper figures from an evaluate run (results/<run>/summary.json + replay.npz).
 
     python scripts/figures/plot_results.py results/runs/humaneval+mbpp/humaneval+mbpp-t4-resample-agreement_selfconf-shared
 
