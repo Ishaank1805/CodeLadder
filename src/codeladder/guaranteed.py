@@ -171,6 +171,11 @@ def run_guaranteed(
 
 
 def _stats(o: dict[str, np.ndarray], test: np.ndarray, perm: np.ndarray) -> dict[str, float]:
+    """Summarise cascade outcomes on the test tasks.
+
+    Returns test_risk, pool_risk, coverage, solved, cost and precision,
+    all as plain Python floats suitable for JSON serialisation.
+    """
     t = lambda a: a[test, perm[test]]  # noqa: E731
     acc, cor = t(o["accepted"]), t(o["correct"])
     return {
