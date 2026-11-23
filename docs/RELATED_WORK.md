@@ -40,4 +40,4 @@ Incremental: the signals themselves, LTT itself, the router and repair-vs-resamp
 
 ## Venues (check dates)
 
-ICSE 2027 research (30 Jun 2026), FSE 2027 research (2 Oct 2026) and ICSE 2027 demonstrations (23 Oct 2026) deadlines have passed. Candidates: FSE 2027 tool demonstrations, ASE 2027, ICSE 2028. The course deadline (8-page ACM project report, 30 Nov 2026) is the binding one. ICSE demos: 4 pages IEEE, 3 to 5 minute video, tool runnable without building. ICSE research: 10 + 2 pages, double-anonymous, open science. FSE research: 18 + 4 pages, data availability section.
+ICSE 2027 research (30 Jun 2026), FSE 2027 research (2 Oct 2026) and ICSE 2027 demonstrations (23 Oct 2026) deadlines have passed. Candidates: FSE 2027 tool demonstrations, ASE 2027, ICSE 2028. The course deadline (8-page ACM paper, 30 Nov 2026) is the binding one. ICSE demos: 4 pages IEEE, 3 to 5 minute video, tool runnable without building. ICSE research: 10 + 2 pages, double-anonymous, open science. FSE research: 18 + 4 pages, data availability section.
