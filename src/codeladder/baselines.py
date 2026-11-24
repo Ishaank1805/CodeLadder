@@ -2,7 +2,7 @@
 same number of random calibration/test halves (drawn independently of CodeLadder's halves).
 
 Model Cascading for Code (MCC, arXiv 2405.15842). Per model: k solutions (our pool samples,
-temperature 0.8 as in the reference baseline) and k self-generated test cases of up to l assert lines.
+temperature 0.8 as in the paper) and k self-generated test cases of up to l assert lines.
 Solution s scores n_s x n_t, where n_s is the number of valid test lines it passes and n_t the
 largest number of solutions passing one of those lines; the best solution is returned if its
 score is at least theta x k x N_t (N_t: valid test lines), otherwise the next model is asked.
