@@ -98,7 +98,7 @@ def make_selftests(
     max_tokens: int = 512,
     workers: int = 8,
 ) -> dict[str, int]:
-    """k sampled test cases (temperature 0.8, as in the reference baseline) of up to ``lines`` asserts each."""
+    """k sampled test cases (temperature 0.8, as in the paper) of up to ``lines`` asserts each."""
     todo = [
         t for t in tasks if t.mode != "stdin" and not _path(root, "selftests", t, tier).exists()
     ]
