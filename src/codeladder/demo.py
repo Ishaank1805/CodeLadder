@@ -42,7 +42,7 @@ from .types import Candidate, Task
 
 PAGE = Path(__file__).resolve().parent / "demo_page.html"
 BENCHMARKS = ("humaneval", "mbpp", "livecodebench", "bigcodebench")
-# Evaluate runs the ladder builder offers: one benchmark set, resample action, the reference baseline's price
+# Evaluate runs the ladder builder offers: one benchmark set, resample action, the paper's price
 # of abstaining (κ = 64), full or lean (one draw) lower rungs.
 RUN_NAME = re.compile(
     r"^(?P<bench>[a-z+]+)-(?P<tiers>(?:(?:t\d|d\d|api)-)+)resample-(?P<score>[a-z_]+)"
