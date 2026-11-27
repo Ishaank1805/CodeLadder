@@ -2,10 +2,9 @@
 
 Risk-controlled code generation with model ladders. CodeLadder writes code with free models (Qwen2.5-Coder 1.5B, 7B, 14B and 32B; DeepSeek-Coder 1.3B, 6.7B and 33B; and gpt-oss-120b on a free API). At each step it decides whether to **accept**, **repair**, **resample**, **escalate** or **abstain**, and its thresholds are calibrated with Learn-then-Test so that, with probability at least 1 - δ, at most α of tasks end with code that was accepted but is wrong, at minimum cost.
 
-Team Byte Me: Ekansh (2023114007), Ishaan (2023114016), Ayush (2023114001). Course project for Autonomous Software Engineering, Monsoon 2026, IIIT Hyderabad.  
-Repository: [https://github.com/Ishaank1805/CodeLadder](https://github.com/Ishaank1805/CodeLadder)
+Team Byte Me: Ekansh (2023114007), Ishaan (2023114016), Ayush (2023114001). Course project for Autonomous Software Engineering, Monsoon 2026, IIIT Hyderabad.
 
-## Main findings (6 Nov mid-submission)
+## Main findings (27 Oct)
 
 E and X numbers are the experiments and extensions in [docs/PLAN.md](docs/PLAN.md); [docs/RESULTS.md](docs/RESULTS.md) defines the terms used here.
 
@@ -22,13 +21,11 @@ Details, numbers and commands: [docs/RESULTS.md](docs/RESULTS.md) (summary at th
 | File | Contents |
 | --- | --- |
 | [docs/RESULTS.md](docs/RESULTS.md) | summary of findings, the proposal's hypotheses with their outcome, a map from each finding to its figure and table; then every result with the command that produced it, newest first |
-| [docs/REPORT_PLAN.md](docs/REPORT_PLAN.md) | outlines of the mid-submission report and the final project report, with the evidence for each section |
+| [docs/REPORT_PLAN.md](docs/REPORT_PLAN.md) | outlines of the mid-submission report and the final paper, with the evidence for each section |
 | [docs/PLAN.md](docs/PLAN.md) | research questions, experiments E1 to E8 and extensions X1 to X18 with their status |
 | [docs/STATUS.md](docs/STATUS.md) | operational handoff: cluster layout, running jobs, next actions, cluster lessons |
 | [docs/RELATED_WORK.md](docs/RELATED_WORK.md) | closest prior work, how CodeLadder differs, defensible contributions (working notes) |
 | [docs/PREFLIGHT.md](docs/PREFLIGHT.md) | checks run before the main experiments |
-
-> **Status (6 Nov 2026):** Mid-submission milestone complete. All 150 unit and integration tests passing, evaluation pipeline, offline replay, report figures/tables, and interactive demo verified.
 
 ## How it works
 
@@ -76,7 +73,7 @@ results/             (git-ignored) runs/<benchmarks>/ evaluate runs; router/ act
                     baselines/, analysis/, ci/, policies/, figures/, tables/; archive/ (old runs); layout in
                     src/codeladder/results.py, scripts/organise_results.py sorts a flat folder into it
 scripts/ada/        cluster jobs: per-tier generation (run_tier.sbatch), CPU jobs (cpu_job.sbatch), waiters (after.sh)
-scripts/figures/    report figures (report_figures.py), frontier plots, per-run plots; report tables: scripts/report_tables.py
+scripts/figures/    paper figures (paper_figures.py), frontier plots, per-run plots; report tables: scripts/paper_tables.py
 scripts/            data preparation (prepare_lcb.py, prepare_bcb.py, make_subset.py, verify_wheels.py,
                     relabel_bcb.py), checks (preflight_evalplus.py, report_pools.py), analyses (analysis_*.py),
                     energy, result tables (show_results.py), guarantee count (count_validity.py), free API
@@ -148,8 +145,8 @@ python scripts/count_validity.py results                          # guarantee ov
 Figures:
 
 ```bash
-python scripts/figures/report_figures.py results     # 13 figures: see the map at the top of docs/RESULTS.md
-python scripts/report_tables.py results              # report tables as Markdown and LaTeX in results/tables/
+python scripts/figures/paper_figures.py results     # 13 figures: see the map at the top of docs/RESULTS.md
+python scripts/paper_tables.py results              # report tables as Markdown and LaTeX in results/tables/
 python scripts/figures/diagram.py results           # system diagram (fig_system)
 python scripts/figures/plot_frontier.py results <run prefix>   # certified operating points across κ
 python scripts/figures/plot_results.py results/runs/<benchmarks>/<run>   # one run: guarantee and cost against risk
