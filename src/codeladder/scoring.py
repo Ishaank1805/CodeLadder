@@ -93,24 +93,16 @@ SCORES = (
 
 
 def checks_ok(c: Candidate) -> bool:
-    """Return True iff the candidate passes all visible tests.
-
-    For stdin tasks that have model-written stress inputs the candidate must also
-    complete on every stress input within the time limit: around 80-90 % of
-    stress-timed-out candidates are hidden-wrong (see RESULTS.md, 19 Oct entry).
-    """
+    """Passes the visible tests and, where the task has model-written stress inputs, finishes
+    on all of them within the time limit (a stress timeout counts as a failed check: 80 to 90%
+    of such candidates are hidden-wrong, RESULTS.md 19 Oct)."""
     return c.passes_visible and '"timeout"' not in c.extra.get("stress_sig", "")
 
 
 def agreement_key(c: Candidate) -> str:
-    """Return the string used to cluster candidates into agreement groups.
-
-    - Tasks with model-written stress inputs: outputs on those inputs (most
-      discriminative; also checked by checks_ok, so only passing candidates cluster).
-    - Other stdin tasks: empty string — mutated stdin probes split correct programs
-      that handle whitespace or newline variations differently, causing false disagreement.
-    - Function/method tasks: outputs on the argument probe inputs.
-    """
+    """Behaviour used for agreement clusters: outputs on the stress inputs for stdin tasks that
+    have them, nothing for other stdin tasks (mutated stdin probes split correct programs), and
+    outputs on the argument probes otherwise."""
     if "stress_sig" in c.extra:
         return c.extra["stress_sig"]
     if str(c.extra.get("probes", "")).startswith("stdin"):
