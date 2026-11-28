@@ -21,12 +21,6 @@ the ladder is at least 1% cheaper than model selection at matched coverage.
 
 from __future__ import annotations
 
-# Break-even formula for a two-tier (cheap c, top T) ladder:
-#   r* = tok_c / (s_c * tok_T)
-# where r is the top-to-cheap price ratio, s_c the share of tasks accepted by
-# the cheap tier, tok_c (tok_T) the cheap (top) tokens per task at the target α.
-# The ladder pays when r > r*.
-
 from typing import Any
 
 import numpy as np

@@ -69,8 +69,6 @@ def compare(
         d_solved, d_cov, ratio = [], [], []
         for b in range(n_boot):
             idx = rng.integers(0, n, size=n)
-            # Offset by 10_000 so bootstrap seeds never overlap with the
-            # calibration seeds used in the main evaluate pipeline.
             ra = summary(rep_a.take(idx), sa, a, 10_000 + b)
             rb = summary(rep_b.take(idx), sb, a, 10_000 + b)
             if not ra["certified_splits"] or not rb["certified_splits"]:
