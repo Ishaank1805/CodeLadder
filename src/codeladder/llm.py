@@ -44,13 +44,8 @@ _CONTEXT = re.compile(
 
 
 def _fitting_max_tokens(err: Exception, max_tokens: int, floor: int = 256) -> int | None:
-    """Return a smaller answer budget when a vLLM 400 context-overflow error occurs.
-
-    The floor of 256 tokens ensures we always have enough room for at least a
-    minimal code completion; requests with less room than the floor are dropped
-    rather than attempted with a budget too tight to produce valid code.
-    Returns None for any error that is not a 400 context-overflow.
-    """
+    """A smaller answer budget when a local server rejects the request as longer than its
+    context window (vLLM's 400 message); None for other errors or when too little room is left."""
     if getattr(err, "status_code", None) != 400:
         return None
     m = _CONTEXT.search(str(err))

@@ -116,7 +116,6 @@ def run_guaranteed(
         idx = rng.permutation(n)
         half = int(round(ev["calib_frac"] * n))
         splits.append((idx[:half], idx[half:], rng.integers(0, perms, size=n)))
-    # Bonferroni split: delta/T per rung so FWER <= delta across all rungs.
     methods = ["toe", "toe-lean"] + [f"single-{t}" for t in tier_names]
     out: dict[str, Any] = {"tiers": tier_names, "n_tasks": n, "lean_budget": lean_budget,
                            "methods": {k: [] for k in methods}}  # fmt: skip
@@ -171,11 +170,6 @@ def run_guaranteed(
 
 
 def _stats(o: dict[str, np.ndarray], test: np.ndarray, perm: np.ndarray) -> dict[str, float]:
-    """Summarise cascade outcomes on the test tasks.
-
-    Returns test_risk, pool_risk, coverage, solved, cost and precision,
-    all as plain Python floats suitable for JSON serialisation.
-    """
     t = lambda a: a[test, perm[test]]  # noqa: E731
     acc, cor = t(o["accepted"]), t(o["correct"])
     return {

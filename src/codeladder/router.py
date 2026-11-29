@@ -26,10 +26,7 @@ from .baselines import fit_logistic
 from .evaluate import Replay, family_policies, replay, run_splits
 from .types import Task, TierPool
 
-# DIM: vocabulary size for the hashed unigram/bigram feature map.
-# A power-of-two chosen to be large enough to limit hash collisions while
-# keeping the design matrix small enough for fast logistic regression on CPU.
-DIM = 1024
+DIM = 1024  # hashed text features
 _TOKEN = re.compile(r"[a-z_][a-z0-9_]*|\d+")
 _POW = re.compile(r"10\s*\^\s*\{?\s*(\d+)")
 
