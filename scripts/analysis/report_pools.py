@@ -4,8 +4,8 @@ For every benchmark and tier: how many tasks have pools, sample-level pass@1, sh
 tasks with at least one correct sample, the silent-failure rate (passes visible tests but
 fails hidden ones), repair success, and token / latency / energy statistics.
 
-    python scripts/report_pools.py                       # all benchmarks and tiers found
-    python scripts/report_pools.py --benchmarks humaneval mbpp --json results/analysis/pool_report.json
+    python scripts/analysis/report_pools.py                       # all benchmarks and tiers found
+    python scripts/analysis/report_pools.py --benchmarks humaneval mbpp --json results/analysis/pool_report.json
 """
 
 from __future__ import annotations
@@ -15,7 +15,7 @@ import json
 import statistics as st
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 
 
 def summarise(files: list[Path]) -> dict:
