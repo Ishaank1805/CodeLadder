@@ -1,7 +1,7 @@
 """Why do visible-passing candidates fail the hidden tests? First hidden failure type (too slow,
 wrong output, crash) per tier and problem kind, for the samples of each pool.
 
-    python scripts/analysis_silent_failures.py --benchmark livecodebench --tiers t4 --json results/analysis/silent_failures_lcb_t4.json
+    python scripts/analysis/analysis_silent_failures.py --benchmark livecodebench --tiers t4 --json results/analysis/silent_failures_lcb_t4.json
 """
 
 from __future__ import annotations
@@ -13,7 +13,7 @@ from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
 
 from codeladder.config import load_experiment  # noqa: E402
@@ -43,19 +43,21 @@ def main() -> int:
                 return None
             t = tasks[p.task_id]
             prepare_task(t)
-            lim = _limits(t.hidden_ref_times, len(t.hidden_inputs), cfg["execution"], t)
-            errs = []
-            for c in bad:
-                err = "passes now"
-                for i, j in hidden_chunks(len(t.hidden_inputs)):
-                    ins, exp = t.hidden_inputs[i:j], t.hidden_expected[i:j]
-                    run = _run(t, c.code, ins, lim[i:j], cfg["execution"], memory_mb=4096)
-                    rate, e, _ = visible_report(run, ins, exp, t.atol, t.oracle)
-                    if rate < 1.0:
-                        err = "exception" if e.startswith("exception") else e
-                        break
-                errs.append(err)
-            release_tests(t)
+            try:
+                lim = _limits(t.hidden_ref_times, len(t.hidden_inputs), cfg["execution"], t)
+                errs = []
+                for c in bad:
+                    err = "passes now"
+                    for i, j in hidden_chunks(len(t.hidden_inputs)):
+                        ins, exp = t.hidden_inputs[i:j], t.hidden_expected[i:j]
+                        run = _run(t, c.code, ins, lim[i:j], cfg["execution"], memory_mb=4096)
+                        rate, e, _ = visible_report(run, ins, exp, t.atol, t.oracle)
+                        if rate < 1.0:
+                            err = "exception" if e.startswith("exception") else e
+                            break
+                    errs.append(err)
+            finally:
+                release_tests(t)
             return (t.mode, errs)
 
         kinds: dict[str, Counter] = {}

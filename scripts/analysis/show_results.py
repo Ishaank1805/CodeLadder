@@ -1,14 +1,14 @@
 """Print result tables from results/ (the numbers quoted in docs/RESULTS.md).
 
-    python scripts/show_results.py runs <result dir>...        calibrated runs (evaluate)
-    python scripts/show_results.py runs --baselines <dir>...   ... plus each model alone
-    python scripts/show_results.py route <dir>...              X9 router runs (route)
-    python scripts/show_results.py actions <dir>...            X4 action-policy runs (actions)
-    python scripts/show_results.py ratings <bench>/<tier>...   AUROC of self-ratings and P(True)
+    python scripts/analysis/show_results.py runs <result dir>...        calibrated runs (evaluate)
+    python scripts/analysis/show_results.py runs --baselines <dir>...   ... plus each model alone
+    python scripts/analysis/show_results.py route <dir>...              X9 router runs (route)
+    python scripts/analysis/show_results.py actions <dir>...            X4 action-policy runs (actions)
+    python scripts/analysis/show_results.py ratings <bench>/<tier>...   AUROC of self-ratings and P(True)
         [--json results/analysis/signals_auroc.json]           (also saved for the X12 figure)
-    python scripts/show_results.py ci results/ci/*.json        X14 bootstrap comparisons
-    python scripts/show_results.py economics <dir>...          X13 price sweeps
-    python scripts/show_results.py guaranteed <dir>...         X16 guaranteed baselines
+    python scripts/analysis/show_results.py ci results/ci/*.json        X14 bootstrap comparisons
+    python scripts/analysis/show_results.py economics <dir>...          X13 price sweeps
+    python scripts/analysis/show_results.py guaranteed <dir>...         X16 guaranteed baselines
 
 Each calibrated cell is "solved share / mean cost (violation rate)". Directories may be given
 with or without the results/ prefix.
@@ -21,7 +21,7 @@ import json
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(ROOT / "src"))
 from codeladder.results import find_result  # noqa: E402
 

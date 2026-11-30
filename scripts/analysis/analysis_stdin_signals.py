@@ -4,7 +4,7 @@ on mutated public inputs, agreement on stress inputs, and the adopted rule (stre
 failed check), with and without self-confidence. Also: how often a stress timeout is a true
 failure.
 
-    python scripts/analysis_stdin_signals.py --tiers t1 t2 t3 t4 d1 --json results/analysis/x2_stdin_signals.json
+    python scripts/analysis/analysis_stdin_signals.py --tiers t1 t2 t3 t4 d1 --json results/analysis/x2_stdin_signals.json
 """
 
 from __future__ import annotations
@@ -15,7 +15,7 @@ import sys
 from collections import Counter
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
 
 from codeladder.tasks import load_tasks  # noqa: E402

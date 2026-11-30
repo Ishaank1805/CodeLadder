@@ -5,7 +5,7 @@ timeout, broken code), compare the success rate of one repair round with the suc
 of a fresh sample from the same tier. Success is measured on the hidden tests (true
 correctness) and on the visible tests (what the controller can see).
 
-    python scripts/analysis_repair.py --benchmarks humaneval mbpp --json results/analysis/e4_repair.json
+    python scripts/analysis/analysis_repair.py --benchmarks humaneval mbpp --json results/analysis/e4_repair.json
 """
 
 from __future__ import annotations
@@ -15,7 +15,7 @@ import json
 from collections import defaultdict
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 
 
 def error_class(err: str) -> str:
