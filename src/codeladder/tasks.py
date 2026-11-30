@@ -15,7 +15,7 @@ may use; hidden tests define correctness and are only used for labels/evaluation
 
 EvalPlus tasks with custom output checkers (for example HumanEval/32) are judged by
 :mod:`codeladder.oracles`; labels were cross-checked against ``evalplus.evaluate`` on
-1,530 programs before the main runs (docs/PREFLIGHT.md).
+1,530 programs before the main runs.
 """
 
 from __future__ import annotations

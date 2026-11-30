@@ -2,11 +2,11 @@
 
 Risk-controlled code generation with model ladders. CodeLadder writes code with free models (Qwen2.5-Coder 1.5B, 7B, 14B and 32B; DeepSeek-Coder 1.3B, 6.7B and 33B; and gpt-oss-120b on a free API). At each step it decides whether to **accept**, **repair**, **resample**, **escalate** or **abstain**, and its thresholds are calibrated with Learn-then-Test so that, with probability at least 1 - δ, at most α of tasks end with code that was accepted but is wrong, at minimum cost.
 
-Team Byte Me: Ekansh (2023114007), Ishaan (2023114016), Ayush (2023114001). Course project for Autonomous Software Engineering, Monsoon 2026, IIIT Hyderabad.
+Project team: Ekansh (2023114007), Ishaan (2023114016), Ayush (2023114001). Course project for Autonomous Software Engineering, Monsoon 2026, IIIT Hyderabad.
 
-## Main findings (updated 27 Nov)
+## Main findings
 
-E and X numbers are the experiments and extensions in [docs/PLAN.md](docs/PLAN.md); [docs/RESULTS.md](docs/RESULTS.md) defines the terms used here.
+E and X numbers are the experiments and extensions listed in [docs/RESULTS.md](docs/RESULTS.md), which also defines the terms used here.
 
 - The guarantee holds: over 396 evaluation runs (1,824 calibrations, four benchmarks, eight models), at most 7% of splits exceed α against δ = 10%. It is marginal, not conditional: pooled calibration leaves hard LiveCodeBench problems above α unless each difficulty is calibrated on its own.
 - Ladders pay only as far as the cheap rung certifies tasks at α (the cheap-share law, X13): on HumanEval+/MBPP+ at α = 0.20 a 14B to 32B ladder costs a third of 32B alone at a 4x price gap and 3% at large gaps, about half the cost of model selection there (a fifth with a 120B API top rung, bootstrap intervals in X14), nothing on LiveCodeBench at any price. Otherwise calibrated selection of one model is as good. A learned up-front router (X9), a learned repair-or-resample policy (X4), mixing model families (X10), Pareto Testing and lean lower rungs do not change this.
@@ -20,13 +20,9 @@ Details, numbers and commands: [docs/RESULTS.md](docs/RESULTS.md) (summary at th
 
 | File | Contents |
 | --- | --- |
+| [Final report (PDF)](docs/CodeLadder_final_report.pdf) | CodeLadder: Risk-Controlled Model Cascades for Code Generation |
 | [docs/RESULTS.md](docs/RESULTS.md) | summary of findings, the proposal's hypotheses with their outcome, a map from each finding to its figure and table; then every result with the command that produced it, newest first |
-| [docs/REPORT_PLAN.md](docs/REPORT_PLAN.md) | outlines of the mid-submission report and the final paper, with the evidence for each section |
-| [docs/PLAN.md](docs/PLAN.md) | research questions, experiments E1 to E8 and extensions X1 to X23 with their status |
 | [docs/demo/](docs/demo/) | the demo video (`codeladder_demo.mp4`, about 4 minutes, 1080p, captions in the picture) and its subtitle file |
-| [docs/STATUS.md](docs/STATUS.md) | operational handoff: cluster layout, running jobs, next actions, cluster lessons |
-| [docs/RELATED_WORK.md](docs/RELATED_WORK.md) | closest prior work, how CodeLadder differs, defensible contributions (working notes) |
-| [docs/PREFLIGHT.md](docs/PREFLIGHT.md) | checks run before the main experiments |
 
 ## How it works
 
@@ -84,7 +80,7 @@ scripts/data/       data preparation (prepare_lcb.py, prepare_bcb.py, make_subse
                     (package_data.sh)
 tests/              unit tests, end-to-end runs with a fake model, dry runs of the experiment batches
 examples/           a custom problem and exported policies for the demo
-docs/               RESULTS, REPORT_PLAN, PLAN, STATUS, RELATED_WORK, PREFLIGHT
+docs/               Final report, experiment results and demo video
 ```
 
 ## Quick start (laptop, no GPU)
@@ -97,7 +93,7 @@ pytest                       # unit tests and fake-model end-to-end runs
 
 ## Generating pools (cluster)
 
-One job per model serves it with vLLM, generates every benchmark, attaches energy, and asks for confidence ratings (see the header of `scripts/ada/run_tier.sbatch` and `docs/STATUS.md`):
+One job per model serves it with vLLM, generates every benchmark, attaches energy, and asks for confidence ratings (see the header of `scripts/ada/run_tier.sbatch`):
 
 ```bash
 sbatch --gres=gpu:1 -c 16 --export=ALL,TIER=t2,MODEL=Qwen/Qwen2.5-Coder-7B-Instruct-AWQ,TP=1,BENCHES="humaneval mbpp livecodebench" scripts/ada/run_tier.sbatch
@@ -170,7 +166,7 @@ The page has a setup panel on the left and a stage on the right; each panel scro
 3. **One problem.** **Run** replays the controller on the cached pools; **Live** (offered only when every rung's model is reachable) asks the policy's models. Pace runs from slow to instant, with pause, step and skip to the end. The ladder panel shows each candidate (code on click, test results, behaviour group, ratings), the best score against the rung's certified threshold, and a running narration of each decision (accept, resample, repair, escalate, abstain); a result card gives the hidden-test verdict (ground truth the ladder never sees), the cost and the guarantee in plain words.
 4. **Many problems.** Replays the policy on 25 to all tasks and tallies answered, correct, accepted but wrong (with its running share against α), abstained, mean cost and the rung that answered; click a row to watch that problem.
 
-Replay needs `data/demo`, `data/pools` and `results/`: download them from the [data release](https://github.com/Ekansh0301/Byte-Me/releases/tag/data-2026-11-27) (see Reproducibility; `scripts/data/package_data.sh` is what bundles them). Live mode needs model servers: for local tiers `scripts/ada/serve_vllm.sbatch` on the cluster; for the API tier its keys, which stay on the cluster, so run the demo there and forward the port:
+Replay needs `data/demo`, `data/pools` and `results/`: download them from the [data release](https://github.com/Ishaank1805/CodeLadder/releases/tag/data-2026-11-27) (see Reproducibility; `scripts/data/package_data.sh` is what bundles them). Live mode needs model servers: for local tiers `scripts/ada/serve_vllm.sbatch` on the cluster; for the API tier its keys, which stay on the cluster, so run the demo there and forward the port:
 
 ```bash
 ssh -L 8765:127.0.0.1:8765 ada3 'cd codeladder && ~/venvs/codeladder/bin/codeladder demo'
@@ -218,13 +214,13 @@ Pools, LLM caches, energy logs, configs and the `summary.json` files under `resu
 
 ### Getting the data
 
-A fresh clone has the code, tests and docs but not the replay data, which is too large for git. It is attached to the [data release](https://github.com/Ekansh0301/Byte-Me/releases/tag/data-2026-11-27) (`codeladder-data-2026-11-27.tar.zst`, 419 MB, about 5.4 GB unpacked; SHA-256 `e359e157238d322c6c4727b3bc96d6d6c17dcc23ef9fed5ed498cc38177c1a07`). From the root of the clone:
+A fresh clone has the code, tests and docs but not the replay data, which is too large for git. It is attached to the [data release](https://github.com/Ishaank1805/CodeLadder/releases/tag/data-2026-11-27) (`codeladder-data-2026-11-27.tar.zst`, 419 MB, about 5.4 GB unpacked; SHA-256 `e359e157238d322c6c4727b3bc96d6d6c17dcc23ef9fed5ed498cc38177c1a07`). From the root of the clone:
 
 ```bash
-gh release download data-2026-11-27 --repo Ekansh0301/Byte-Me
+gh release download data-2026-11-27 --repo Ishaank1805/CodeLadder
 tar --zstd -xf codeladder-data-2026-11-27.tar.zst
 mv codeladder_logs ~/        # optional: energy and vLLM logs
 PYTHONPATH=src python3 -m codeladder.cli demo
 ```
 
-It restores `data/`, `results/` and `configs/` plus `MANIFEST.txt` (pool counts per benchmark and tier). The repository is private, so downloading needs access to it.
+It restores `data/`, `results/` and `configs/` plus `MANIFEST.txt` (pool counts per benchmark and tier).
