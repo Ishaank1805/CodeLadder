@@ -436,16 +436,20 @@ def annotate_confidence(
             if c.extra.get("self_conf") is not None:
                 continue  # unparsed ratings (None) are asked again
             kw = {"continue_final": True} if prefill else {}
+            messages = confidence_messages(task, c.code, prefill=prefill)
             comp = client.complete(
-                confidence_messages(task, c.code, prefill=prefill),
-                temperature=0.0,
-                top_p=1.0,
-                max_tokens=max_tokens,
-                seed=0,
-                **kw,
+                messages, temperature=0.0, top_p=1.0, max_tokens=max_tokens, seed=0, **kw
             )
+            rating = parse_confidence(comp.text, prefilled=prefill)
+            if rating is None and comp.tokens_out >= max_tokens:
+                # A reasoning model can spend the whole budget before answering (gpt-oss on a
+                # few long LiveCodeBench problems): ask once more with four times the room.
+                comp = client.complete(
+                    messages, temperature=0.0, top_p=1.0, max_tokens=4 * max_tokens, seed=0, **kw
+                )
+                rating = parse_confidence(comp.text, prefilled=prefill)
             had = "self_conf" in c.extra
-            c.extra["self_conf"] = parse_confidence(comp.text, prefilled=prefill)
+            c.extra["self_conf"] = rating
             if prefill:
                 c.extra["self_conf_prefill"] = True
             c.extra["self_conf_tokens"] = comp.tokens_in + comp.tokens_out
@@ -455,13 +459,31 @@ def annotate_confidence(
             f.write_text(json.dumps(pool.to_dict()))
         return n
 
-    total = 0
+    return _annotate_files(files, work, workers, "confidence annotation")
+
+
+def _annotate_files(
+    files, work, workers: int, what: str, max_consecutive_failures: int = 12
+) -> int:
+    """Run ``work`` on every pool file in parallel and return the summed count. Stops after
+    ``max_consecutive_failures`` failures in a row (a dead model server would otherwise be
+    retried file by file for hours); rerunning resumes, since finished candidates are skipped."""
+    total = streak = 0
     with ThreadPoolExecutor(max_workers=workers) as ex:
-        for fut in as_completed([ex.submit(work, f) for f in files]):
+        futures = [ex.submit(work, f) for f in files]
+        for fut in as_completed(futures):
             try:
                 total += fut.result()
+                streak = 0
             except Exception:
-                log.exception("confidence annotation failed")
+                log.exception("%s failed", what)
+                streak += 1
+                if streak >= max_consecutive_failures:
+                    for other in futures:
+                        other.cancel()
+                    raise RuntimeError(
+                        f"{what}: {streak} pool files failed in a row; stopping (is the server up?)"
+                    ) from None
     return total
 
 
@@ -502,11 +524,4 @@ def annotate_ptrue(
             f.write_text(json.dumps(pool.to_dict()))
         return n
 
-    total = 0
-    with ThreadPoolExecutor(max_workers=workers) as ex:
-        for fut in as_completed([ex.submit(work, f) for f in files]):
-            try:
-                total += fut.result()
-            except Exception:
-                log.exception("P(True) annotation failed")
-    return total
+    return _annotate_files(files, work, workers, "P(True) annotation")
