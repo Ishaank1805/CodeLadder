@@ -7,21 +7,22 @@ may use; hidden tests define correctness and are only used for labels/evaluation
 - ``humaneval`` / ``mbpp``: HumanEval+ and MBPP+ from EvalPlus. Base inputs are
   visible, plus inputs are hidden. Requires ``pip install evalplus``.
 - ``livecodebench``: LiveCodeBench release_v6, preprocessed by
-  ``scripts/prepare_lcb.py`` into ``data/lcb/``. LeetCode problems run in "method"
+  ``scripts/data/prepare_lcb.py`` into ``data/lcb/``. LeetCode problems run in "method"
   mode (``Solution().f(*args)``), AtCoder/Codeforces problems in "stdin" mode. Public
   tests are visible, private tests hidden. Tests are loaded lazily by ``prepare_task``.
-- ``bigcodebench``: BigCodeBench v0.1.4 from ``data/bcb/`` (``scripts/prepare_bcb.py``),
+- ``bigcodebench``: BigCodeBench v0.1.4 from ``data/bcb/`` (``scripts/data/prepare_bcb.py``),
   see :mod:`codeladder.bcb`: the first unit-test method is visible, all of them hidden.
 
 EvalPlus tasks with custom output checkers (for example HumanEval/32) are judged by
 :mod:`codeladder.oracles`; labels were cross-checked against ``evalplus.evaluate`` on
-1,530 programs before the main runs (docs/PREFLIGHT.md).
+1,530 programs before the main runs.
 """
 
 from __future__ import annotations
 
 import gzip
 import json
+import os
 import time
 from pathlib import Path
 from typing import Any
@@ -148,7 +149,7 @@ def lcb_prompt(question: str, starter_code: str, mode: str) -> str:
 def load_livecodebench(root: Path | str = LCB_DIR) -> list[Task]:
     index_path = Path(root) / "index.json"
     if not index_path.exists():
-        raise FileNotFoundError(f"{index_path} missing: run scripts/prepare_lcb.py first")
+        raise FileNotFoundError(f"{index_path} missing: run scripts/data/prepare_lcb.py first")
     tasks = []
     for m in json.loads(index_path.read_text()):
         if not m.get("n_public"):
@@ -207,10 +208,41 @@ LOADERS = {
 }
 
 
+def tasks_dir() -> Path:
+    """Folder of user task files ``<name>.jsonl`` (CODELADDER_TASKS_DIR, else data/tasks)."""
+    env = os.environ.get("CODELADDER_TASKS_DIR")
+    return Path(env) if env else Path(__file__).resolve().parents[2] / "data" / "tasks"
+
+
+def load_task_file(benchmark: str) -> list[Task]:
+    """Your own tasks, one JSON object per line in the EvalPlus format: ``task_id``,
+    ``prompt``, ``entry_point``, ``canonical_solution`` (a reference that defines the expected
+    outputs), ``base_input`` (visible test inputs, each a list of arguments), ``plus_input``
+    (hidden test inputs) and optionally ``atol``. Use the file name as the benchmark name."""
+    path = tasks_dir() / f"{benchmark}.jsonl"
+    problems: dict[str, dict[str, Any]] = {}
+    for n, line in enumerate(path.read_text().splitlines(), 1):
+        if not line.strip():
+            continue
+        p = json.loads(line)
+        missing = {"task_id", "prompt", "entry_point", "canonical_solution", "base_input",
+                   "plus_input"} - set(p)  # fmt: skip
+        if missing:
+            raise ValueError(f"{path}:{n}: missing {sorted(missing)}")
+        problems[p["task_id"]] = p
+    return _from_evalplus(problems, benchmark)
+
+
 def load_tasks(benchmark: str, limit: int | None = None) -> list[Task]:
-    if benchmark not in LOADERS:
-        raise ValueError(f"unknown benchmark {benchmark!r}; choose from {sorted(LOADERS)}")
-    tasks = LOADERS[benchmark]()
+    if benchmark in LOADERS:
+        tasks = LOADERS[benchmark]()
+    elif (tasks_dir() / f"{benchmark}.jsonl").exists():
+        tasks = load_task_file(benchmark)
+    else:
+        raise ValueError(
+            f"unknown benchmark {benchmark!r}: choose from {sorted(LOADERS)} or put your tasks "
+            f"in {tasks_dir() / (benchmark + '.jsonl')}"
+        )
     return tasks[:limit] if limit else tasks
 
 
