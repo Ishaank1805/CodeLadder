@@ -1,0 +1,126 @@
+1
+00:00:00,467 --> 00:00:05,136
+CodeLadder: code generation with a guarantee on how often wrong code slips through.
+
+2
+00:00:05,789 --> 00:00:13,021
+Passing the visible tests proves little: about one in nine passing
+programs still fails the hidden tests, at every model size.
+
+3
+00:00:13,026 --> 00:00:19,984
+So each task starts with the cheapest model, which writes a
+candidate: a fresh sample, or a repair of an earlier try.
+
+4
+00:00:19,989 --> 00:00:25,105
+Every candidate runs in a sandbox, on the visible tests and on extra probe inputs.
+
+5
+00:00:25,110 --> 00:00:32,120
+Then it is scored: agreement between samples times the model's own
+confidence, measured against this rung's threshold.
+
+6
+00:00:32,125 --> 00:00:35,446
+Clear the threshold, and the code is accepted.
+
+7
+00:00:35,728 --> 00:00:41,897
+Fall short, and the ladder retries or repairs. When the
+draws run out, it escalates to a larger model.
+
+8
+00:00:41,901 --> 00:00:47,596
+If the largest rung still can't clear its threshold, the ladder abstains instead of guessing.
+
+9
+00:00:47,600 --> 00:00:56,137
+Those thresholds come from a one-off calibration: Learn-then-Test certifies the
+settings that stay under the risk limit, and the cheapest one wins.
+
+10
+00:00:57,028 --> 00:01:05,617
+Here it is in the demo. Pick a benchmark and a risk limit, the share of tasks
+allowed to end with wrong code, and a ladder is certified on the spot.
+
+11
+00:01:05,617 --> 00:01:12,049
+Slide the limit and the guarantee updates live: how much it
+answers, how much it solves, and what it costs.
+
+12
+00:01:13,779 --> 00:01:21,211
+At 0.20 it solves 82% of tasks against 83% for the largest model
+alone, at 4.5k cost per task instead of 13.9k: about a third.
+
+13
+00:01:25,267 --> 00:01:29,667
+Advanced holds how the thresholds are set and the confidence score.
+
+14
+00:01:35,470 --> 00:01:39,870
+Details lists the models used and how the ladder did on unseen tasks.
+
+15
+00:01:41,499 --> 00:01:45,099
+Let's try problem one: an easy problem, the median of a list.
+
+16
+00:02:00,312 --> 00:02:09,270
+The 1.5B model's first candidate passes the visible tests and scores 1.00, above the
+0.7 threshold, so it is accepted at the first rung for 269 cost units.
+
+17
+00:02:09,270 --> 00:02:14,565
+The accepted code is one click away, and every candidate opens to its code, tests and scores.
+
+18
+00:02:15,997 --> 00:02:19,597
+Next, a medium problem: removing duplicates from a list.
+
+19
+00:02:30,439 --> 00:02:38,765
+The ladder climbs from the 1.5B model through 7B to 14B, where a candidate
+clears the threshold and is accepted. The 32B model is never needed.
+
+20
+00:02:40,552 --> 00:02:44,152
+Now a hard problem: how far up the ladder will it have to go?
+
+21
+00:02:56,887 --> 00:03:02,740
+It climbs every rung, and only the 32B model's candidate clears its threshold, at a cost of 20k.
+
+22
+00:03:08,050 --> 00:03:11,650
+Now many problems at once: the ladder replays 100 of them.
+
+23
+00:03:14,369 --> 00:03:21,485
+The 1.5B model answers 71, 7B 17, 14B 5, 32B 4, and 3 are
+abstained. Wrong answers stay at 8%, well under the 20% limit.
+
+24
+00:03:21,485 --> 00:03:29,548
+It isn't tied to one family: a DeepSeek ladder, a mixed Qwen and DeepSeek
+ladder, or the 120B API model on top, each certified on its own.
+
+25
+00:03:35,966 --> 00:03:42,608
+It is a full tool too. Every step is a command: generate,
+annotate, evaluate, certify, export, solve, and demo.
+
+26
+00:03:42,611 --> 00:03:49,938
+export-policy certifies the ladder on all 542 tasks and saves its
+thresholds, with the guarantee spelled out in plain words.
+
+27
+00:03:50,357 --> 00:03:58,315
+Across 396 evaluation runs, at most 7% of splits went over the limit,
+against 10% allowed, at about a third of the largest model's cost.
+
+28
+00:03:58,726 --> 00:04:02,947
+Certify a ladder on your own tasks: github.com/Ekansh0301/Byte-Me

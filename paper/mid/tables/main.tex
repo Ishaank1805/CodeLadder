@@ -1,0 +1,18 @@
+\begin{tabular}{lrrrrrrrrr}
+\toprule
+ & \multicolumn{3}{c}{$\alpha = 0.05$} & \multicolumn{3}{c}{$\alpha = 0.10$} & \multicolumn{3}{c}{$\alpha = 0.20$} \\
+\cmidrule(lr){2-4} \cmidrule(lr){5-7} \cmidrule(lr){8-10}
+ & Solved & Cost & Viol. & Solved & Cost & Viol. & Solved & Cost & Viol. \\
+\midrule
+\multicolumn{10}{l}{\textit{Uncalibrated or tuned to $\alpha$}} \\
+\quad 32B alone, best visible-passing answer & 82.0 & 12.5 & 100 & 82.0 & 12.5 & 100 & 82.0 & 12.5 & 0 \\
+\quad Uncalibrated cascade (threshold 0.5) & 82.3 & 6.0 & 100 & 82.3 & 6.0 & 100 & 82.3 & 6.0 & 0 \\
+\quad Model Cascading for Code & $\times$ & $\times$ & $\times$ & $\times$ & $\times$ & $\times$ & 78.7 & 15.3 & 66 \\
+\quad Bayesian self-escalation & $\times$ & $\times$ & $\times$ & $\times$ & $\times$ & $\times$ & 78.6 & 2.5 & 55 \\
+\addlinespace
+\multicolumn{10}{l}{\textit{Calibrated with Learn-then-Test}} \\
+\quad Single model$^{\dagger}$ & 40.5 & 26.2 & 0 & \textbf{72.6} & 9.7 & 2 & \textbf{83.8} & 7.6 & 0 \\
+\quad CodeLadder, model selection & \textbf{41.5} & 15.3 & 0 & 69.0 & 8.7 & 1 & 82.9 & 6.5 & 0 \\
+\quad CodeLadder, sub-ladders & 25.5 & 14.8 & 0 & 62.3 & 8.5 & 0 & 82.2 & 3.5 & 0 \\
+\bottomrule
+\end{tabular}

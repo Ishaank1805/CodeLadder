@@ -25,6 +25,8 @@ cl-*.out
 .env
 *.key
 
+# AI-usage disclosure is kept locally and submitted with the report
+docs/AI_USAGE_LOG.md
 paper/**/*.aux
 paper/**/*.log
 paper/**/*.bbl
@@ -32,6 +34,7 @@ paper/**/*.blg
 paper/**/*.fls
 paper/**/*.fdb_latexmk
 paper/**/*.out
+paper/reading/pdfs/
 
-# LaTeX build output
+# LaTeX build output (the submitted copy is paper/mid/CodeLadder_mid_report.pdf)
 paper/**/main.pdf

@@ -1,0 +1,152 @@
+\documentclass[sigconf,nonacm]{acmart}
+\settopmatter{printacmref=false, printccs=false, printfolios=true}
+\usepackage{booktabs}
+
+\title{CodeLadder: Risk-Controlled Model Cascades for Code Generation}
+\subtitle{Mid-submission progress report, Autonomous Software Engineering (Monsoon 2026)}
+
+\author{Team Byte Me (Ekansh, Ishaan, Ayush)}
+\renewcommand{\shortauthors}{Team Byte Me}
+
+\begin{abstract}
+Small open code models are cheap but often wrong, and their worst errors are silent: code that passes the visible tests and fails later. Cascades that escalate from small to large models save cost but do not bound how often they accept wrong code. CodeLadder is an agentic harness that, at every step, accepts a candidate, resamples, repairs, escalates to a larger model or abstains. Its thresholds are calibrated with Learn-then-Test so that, with high probability, at most a chosen share $\alpha$ of tasks ends with accepted but wrong code, at the lowest cost that achieves this. We report the harness and a first evaluation with four Qwen2.5-Coder models on HumanEval+ and MBPP+. The bound holds in every configuration we ran, while the largest model alone and uncalibrated cascades exceed it, and certified answers at $\alpha = 0.05$ cost 43\% less per solved task than those of the largest model. At strict $\alpha$ the binomial test, not the models, sets the risk actually reached, and only a score that combines execution agreement with the model's own confidence certifies a useful share of tasks.
+\end{abstract}
+
+\begin{document}
+\maketitle
+
+\section{Introduction}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig_system.pdf}
+  \caption{CodeLadder. Top: answering a task with a certified ladder. Bottom: certifying the thresholds offline.}
+  \label{fig:system}
+\end{figure*}
+
+Code models of one family can differ in cost more than twentyfold, and a developer on a budget would use the smallest one that is good enough. Visible tests are the natural check of a generated program, but passing them is weak evidence: on HumanEval+ and MBPP+, 11 to 12\% of the programs from Qwen2.5-Coder 1.5B to 32B that pass the visible tests fail the hidden ones, and this share barely falls with model size. Cascades that start small and escalate when a score is low save cost~\cite{chen2023frugalgpt,chen2024mcc,shaikh2026bse}, but their scores are not calibrated, so nobody can say how often they accept wrong code.
+
+CodeLadder answers a code generation task only when it can bound that rate. It climbs a ladder of models from the cheapest up; at each rung it draws candidates, runs them in a sandbox and scores them, then accepts, resamples, repairs, escalates or abstains (Fig.~\ref{fig:system}). The acceptance thresholds are calibrated with Learn-then-Test~\cite{angelopoulos2021ltt} on labelled tasks, so that with probability at least $1-\delta$ at most a share $\alpha$ of new tasks ends with accepted but wrong code, and among the settings that meet this bound the cheapest is used.
+
+The proposal asked four questions. Does calibration keep the risk at or below $\alpha$ on held-out tasks, where uncalibrated cascades do not (the \emph{validity hypothesis})? Do execution-based scores reach $\alpha$ more cheaply than the model's log-probability or its self-reported confidence (the \emph{signal hypothesis})? Is resampling better for small models and repair for large ones (the \emph{action hypothesis})? Does the bound survive when newer problems arrive (the \emph{shift hypothesis})?
+
+The harness is complete (Section~\ref{sec:ladder}) and evaluated on HumanEval+ and MBPP+ with four models (Section~\ref{sec:setup}). The first results (Section~\ref{sec:results}) support the validity hypothesis and show where the bound costs coverage: with 271 calibration tasks, a setting is certified at $\alpha = 0.05$ only if it makes at most six errors, so certified ladders run at about half the target risk. Certified answers still cost 43\% less per solved task than those of the largest model. The signal hypothesis is refuted as stated: as models grow, more of their wrong programs are ones most of their samples agree on, so execution agreement alone fails at strict $\alpha$, and it needs the model's self-confidence. First evidence on the action and shift hypotheses comes from the same pools and from LiveCodeBench. Section~\ref{sec:limits} reports known failures and Section~\ref{sec:remaining} the changes and remaining work.\footnote{Code, tests and cached data: \url{https://github.com/Ekansh0301/Byte-Me}}
+
+\section{Related work}
+
+\textbf{Cascades and escalation.} FrugalGPT~\cite{chen2023frugalgpt} learns when to stop at a cheaper model, Model Cascading for Code~\cite{chen2024mcc} escalates when a model fails tests it wrote, and Bayesian self-escalation~\cite{shaikh2026bse} hands over when a learned competence estimate drops. None abstains or bounds the rate of accepted wrong code; we use the last two as baselines. On MBPP+, rerouting to another model was found only marginally better than resampling~\cite{chen2026resample}; repair was not compared.
+
+\textbf{Calibrated abstention.} Learn-then-Test~\cite{angelopoulos2021ltt} certifies any parameter setting whose risk passes a multiple-testing procedure. Task abstention for code~\cite{zhou2026abstention} applies it to one model and an execution-consistency score, and an impossibility result~\cite{kotte2026crc} shows that a model whose base error exceeds $\alpha$ must abstain on a minimum share of inputs. CodeLadder certifies a ladder of models with several actions and picks the cheapest certified setting.
+
+\section{Problem and guarantee}
+\label{sec:problem}
+
+A task $x$ comes with visible tests, which the ladder may run, and hidden tests, which it never sees. A ladder with setting $\lambda$ (its acceptance thresholds) either accepts one program for $x$ or abstains. Its loss $L(\lambda; x)$ is 1 if it accepts a program that fails the hidden tests and 0 otherwise, so abstentions count as zero loss; the risk $R(\lambda) = \mathbb{E}_x[L(\lambda; x)]$ is the share of tasks that end with accepted but wrong code. This differs from the error rate among accepted programs, which can stay high while the ladder answers rarely. Calibration chooses $\hat\lambda$ from $n$ labelled tasks such that
+\begin{equation}
+  \Pr\big[\, R(\hat\lambda) \le \alpha \,\big] \ge 1 - \delta ,
+  \label{eq:guarantee}
+\end{equation}
+where the probability is over the draw of the calibration tasks, assumed exchangeable with new tasks. If no setting can be certified, the ladder abstains on every task, which satisfies the bound trivially. Among certified settings, CodeLadder minimises the mean cost plus a price for abstaining.
+
+\section{CodeLadder}
+\label{sec:ladder}
+
+\begin{table*}[t]
+  \caption{HumanEval+ and MBPP+ (542 tasks). Cost: thousands of size-weighted tokens per task (Section~\ref{sec:setup}). Viol.: \% of splits with true risk above $\alpha$. Bold: most solved with Viol.\ $\le 10$. $\times$: no setting reaches $\alpha$. $^{\dagger}$Best single model in hindsight.}
+  \label{tab:main}
+  \small
+  \input{tables/main.tex}
+\end{table*}
+
+\textbf{Controller.} A ladder is an ordered list of models with one threshold $\lambda_k$ per rung. At rung $k$ the controller draws three candidates and runs each on the visible tests in a sandbox (separate process group, time and memory limits). Each candidate that passes gets a score $\varphi \in [0,1]$; if the best score reaches $\lambda_k$, that candidate is accepted. Otherwise the controller draws again, a fresh sample or a repair of a failing candidate shown its failing test, up to eight draws, then escalates; after the last rung it abstains. The controller never reads the hidden tests.
+
+\textbf{Score.} \emph{Agreement} is the share of drawn candidates that pass the visible tests and give the same outputs as this one on probe inputs, extra inputs made by type-aware mutation of the visible ones; CodeT~\cite{chen2023codet} uses such agreement to rank candidates, we calibrate it. \emph{Self-confidence} is the model's own rating of the candidate, from 0 to 100. The default score is their product.
+
+\textbf{Calibration.} For every setting, Learn-then-Test tests the null hypothesis $R(\lambda) > \alpha$ on the calibration tasks with an exact binomial p-value. Settings are tested along paths from cautious to permissive thresholds (fixed-sequence testing), each path at level $\delta$ divided by the number of paths (Bonferroni), and every rejected null certifies its setting, which gives Eq.~\ref{eq:guarantee}. The price of abstaining is $\kappa = 64$ times the mean cost of the costliest setting. We report two families of settings. \emph{Model selection} certifies each model alone and picks one (four paths). \emph{Sub-ladders} allow any ordered subset of the models; lower rungs make one draw and escalate below a fixed threshold in $\{0.5, 0.7, 0.9\}$, and only the last rung's threshold is searched (37 paths).
+
+\textbf{Implementation.} A Python package with a command-line interface covers generation, sandboxed execution, scoring, cached replay, calibration and baselines. Programs run in their own session with time and memory limits, and the whole process group is killed on timeout; model requests are seeded and cached, so every result here regenerates from the cache. The repository has 154 tests and continuous integration.
+
+\section{Setup and demonstration}
+\label{sec:setup}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.8\columnwidth]{figures/fig_demo.png}
+  \caption{The demo replaying the ladder certified at $\alpha = 0.20$ (Qwen 1.5B, 7B, 14B) on the 542 tasks it was certified on.}
+  \label{fig:demo}
+\end{figure}
+
+\textbf{Tasks and models.} We pool HumanEval+ (164 tasks) and MBPP+ (378) from EvalPlus~\cite{liu2023evalplus}; each task's original test inputs are visible and the inputs EvalPlus added are hidden. The rungs are Qwen2.5-Coder instruction models of 1.5B, 7B, 14B and 32B parameters~\cite{hui2024qwen25coder} (the last three 4-bit AWQ), served with vLLM~\cite{kwon2023vllm} on RTX 2080 Ti GPUs. Per task and model we cache 20 samples (temperature 0.8), repair chains of up to three rounds, self-ratings, and every candidate's results on the visible tests, 20 probe inputs and the hidden tests: 64,282 candidates, replayed in five shuffled orders.
+
+\textbf{Protocol.} 100 random calibration/test halves (271 tasks each), $\delta = 0.1$, $\alpha \in \{0.05, 0.10, 0.20\}$. The \emph{true risk} of a setting chosen on a calibration half is its risk on all 542 tasks; the \emph{solved share} counts test tasks with accepted, correct code; \emph{cost} is output tokens plus 0.1 times input tokens, times the model's size in billions of parameters.
+
+\textbf{Baselines.} The largest model accepting its best visible-passing answer; an uncalibrated cascade escalating below a score of 0.5, in the manner of FrugalGPT; Model Cascading for Code and Bayesian self-escalation, reimplemented and tuned to $\alpha$ on the calibration half; each model alone with calibrated abstention, as in task abstention~\cite{zhou2026abstention}; and an oracle that reads the hidden tests.
+
+\textbf{Demonstration.} \texttt{codeladder demo}, a local web application, certifies a ladder for chosen models, score and $\alpha$, and replays one task step by step or many at once (Fig.~\ref{fig:demo}).
+
+\section{Preliminary results}
+\label{sec:results}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{figures/fig_risk.pdf}
+  \caption{True risk of the setting chosen on each of the 100 calibration halves. The two tuned published cascades overlap.}
+  \label{fig:risk}
+\end{figure}
+
+\subsection{Validity}
+
+Calibration keeps the risk below $\alpha$ at every level, while each uncalibrated alternative exceeds it at some level (Fig.~\ref{fig:risk}, Table~\ref{tab:main}). Over all 82 evaluation runs on these benchmarks with the Qwen models (468 calibrations, every family, score and ablation), at most 4\% of splits have a true risk above $\alpha$, against the 10\% that Eq.~\ref{eq:guarantee} allows. The largest model accepting its best visible-passing answer is wrong on 10.5\% of tasks and the uncalibrated cascade on 12.5\%, so both exceed $\alpha = 0.10$. Model Cascading for Code and Bayesian self-escalation never abstain, so they cannot reach $\alpha \le 0.10$; at $\alpha = 0.20$ they can be tuned on 74 of the 100 calibration halves, and their true risk then exceeds $\alpha$ in 66\% and 55\% of those splits. The validity hypothesis holds on these benchmarks.
+
+The bound is also conservative, and the calibration test explains by how much. A setting is certified only if its errors on the 271 calibration tasks stay below a binomial quantile at level $\delta$ divided by the number of paths. For model selection that allows at most 6, 17 and 41 errors at $\alpha$ = 0.05, 0.10 and 0.20, a calibration risk of 2.2, 6.3 and 15.1\%; the chosen settings have a mean true risk of 2.2, 6.4 and 12.0\%. For sub-ladders, whose 37 paths each get a smaller share of $\delta$, the allowances are 1.5, 4.8 and 13.3\% and the mean true risks 1.2, 4.8 and 13.3\%. At strict $\alpha$ the test, not the models, sets the risk actually reached, and more calibration tasks or fewer paths would let the ladder answer more.
+
+\subsection{Cost and coverage}
+
+Within the bound, CodeLadder answers about as much as the best single model at a lower cost (Table~\ref{tab:main}). Model selection answers 43.9, 75.7 and 94.7\% of tasks at the three levels, and 95, 91 and 88\% of its answers are correct. At $\alpha = 0.05$ it solves 41.5\% at 36.8k per solved task, against 64.7k for 32B with calibrated abstention, 43\% less, which meets the proposal's efficiency target of 30\%. It does so by choosing a smaller certified model, 14B or below in 70 of the 100 splits. At $\alpha$ = 0.10 and 0.20 the strongest single model in hindsight solves 3.6 and 0.9 points more, but it is identified only on the test results, while model selection makes the choice from the calibration half. Sub-ladders pay off at loose $\alpha$ (82.2\% at 3.5k per task at $\alpha = 0.20$, about half the cost of model selection; in Fig.~\ref{fig:demo} the 1.5B rung answers 371 of 542 tasks) but answer only 26.9\% at $\alpha = 0.05$, where their smaller error allowance and the weak cheap rungs leave few certifiable settings. The oracle solves 93.7\% at 5.7k.
+
+\begin{table}[t]
+  \caption{AUROC over visible-passing samples and solved share at $\alpha = 0.05$, per model and score. Agr.: agreement; LP: log-probability; SC: self-confidence; Prod.: Agr.\ $\times$ SC.}
+  \label{tab:signals}
+  \small\setlength{\tabcolsep}{3.2pt}
+  \input{tables/signals.tex}
+\end{table}
+
+\subsection{Confidence signals}
+
+Execution agreement ranks programs well but does not carry the ladder at strict $\alpha$; combined with self-confidence it does (Table~\ref{tab:signals}). Over the visible-passing samples, agreement has an AUROC of 0.74 to 0.75 for 1.5B to 14B and 0.66 for 32B, log-probability 0.61 to 0.65, and self-confidence rises with size from 0.50 to 0.69. Yet at $\alpha = 0.05$ agreement alone certifies almost nothing from 7B up. The reason lies at the top of the score. As models grow, their wrong programs are increasingly ones most of their samples agree on (53\% of wrong samples at 1.5B, 87\% at 32B), and more tasks reach full agreement (44\% of visible-passing samples score at least 0.95 at 1.5B, 84\% at 32B), so even the strictest agreement threshold accepts more wrong code than six errors in 271 tasks allow. Self-confidence breaks these ties only where it carries information: 1.5B rates every visible-passing sample 100, and 7B's ratings barely separate right from wrong (AUROC 0.51). The product is the best ranker for 14B and 32B (0.76 and 0.75) and the only score with which 14B certifies a useful share at $\alpha = 0.05$ (30.2\%). At $\alpha = 0.20$ all four scores solve within 1.9 points of each other. This refutes the signal hypothesis as stated, which credited execution alone.
+
+\subsection{Actions and newer problems}
+
+\textbf{Repair or resample.} After a wrong answer on a visible test, a fresh sample passes the hidden tests more often than a repair for 1.5B to 14B (1.5B: 20.3\% against 2.2\%; 14B: 17.0\% against 12.3\%), while for 32B a repair does better (16.9\% against 9.8\%; after runtime errors 34.2\% against 24.2\%, from 111 repairs). This supports the first half of the action hypothesis, in line with reports that self-repair needs a strong model~\cite{olausson2024selfrepair}.
+
+\textbf{LiveCodeBench.} With the same four models on 1,054 LiveCodeBench problems~\cite{jain2024livecodebench}, model selection solves 32.6, 41.4 and 46.9\% at the three levels with no split above $\alpha$, while the published cascades cannot be tuned to any of these $\alpha$. A first check of the shift hypothesis is encouraging: thresholds calibrated once on the oldest problems (May to September 2023) keep the risk below $\alpha$ in all five later release windows, up to April 2025, at every $\alpha$.
+
+\section{Discussion}
+
+\textbf{Execution agreement at scale.} Execution consistency underlies reranking~\cite{chen2023codet} and calibrated abstention for code~\cite{zhou2026abstention}. Our results suggest it weakens as models grow: a strong model's samples agree on its wrong programs almost as readily as on its right ones, so agreement alone stops certifying at strict $\alpha$ just when the model becomes worth trusting. An informative self-assessment restores most of the loss, for one extra request per candidate.
+
+\textbf{Search has a price.} Every configuration a ladder may choose from shares the same error allowance, so richer families certify less at strict $\alpha$; this finite-sample cost, separate from the limit any valid method faces~\cite{kotte2026crc}, is one reason a single certified model is hard to beat there.
+
+\section{Known failures and limitations}
+\label{sec:limits}
+
+\textbf{Strict $\alpha$.} At $\alpha = 0.05$ CodeLadder answers at most 43.9\% of tasks. The bound holds by abstaining, as it must when base error exceeds $\alpha$~\cite{kotte2026crc}, and 271 calibration tasks leave little room (Section~\ref{sec:results}).
+
+\textbf{Silent failures.} On MBPP+, 13.6 to 14.9\% of visible-passing programs fail the hidden tests at every model size.
+
+\textbf{Per-task errors.} The bound is on a rate: in the demo, HumanEval/32 escalates to 14B and accepts code that fails a hidden test.
+
+\textbf{Scope.} The certificate is as strong as the hidden tests and assumes exchangeable tasks. All runs use one GPU type, and cost counts parameter-weighted tokens; energy is measured but not yet reported.
+
+\section{Changes and remaining work}
+\label{sec:remaining}
+
+\textbf{Changes to the proposal.} $\alpha = 0.20$ joins the planned 0.05 and 0.10; the second model family grew from a small check to all three DeepSeek-Coder models (1.3B, 6.7B, 33B); BigCodeBench (1,134 tasks, in its own pinned environment) is a fourth benchmark; the optional free API rung is gpt-oss-120b.
+
+\textbf{Remaining.} Pools for all of LiveCodeBench (with the full shift study), DeepSeek-Coder, BigCodeBench and the API rung are generated, to be analysed for the final report. To come: the tool for practitioners (installation, certifying a ladder on one's own tasks, live mode on local models), a prospective check of certificates on problems released after export, an analysis of the wrong code still accepted, latency and energy per solved task, and signal ablations.
+
+\clearpage
+\bibliographystyle{ACM-Reference-Format}
+\bibliography{../refs}
+
+\end{document}
