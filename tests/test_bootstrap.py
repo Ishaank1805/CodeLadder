@@ -47,3 +47,21 @@ def test_paired_bootstrap_separates_a_cheaper_run(tmp_path):
     lo, hi = row["solved_diff_ci"]
     assert lo <= 0 <= hi and hi - lo < 0.02  # same tasks, same labels: no difference
     assert row["p_a_cheaper"] == 1.0
+
+
+def test_runs_with_one_missing_task_are_paired_on_the_common_tasks(tmp_path):
+    a, b = tmp_path / "a", tmp_path / "b"
+    a.mkdir(), b.mkdir()
+    _run(a, 0.95, 1.0, 0)
+    _run(b, 0.95, 2.0, 0)
+    ids = [f"bcb/{i}" for i in range(300)]
+    # Run A lacks task 7 (as the DeepSeek tiers lack BigCodeBench/242): drop it from its arrays.
+    z = dict(np.load(a / "replay.npz"))
+    keep = [i for i in range(300) if i != 7]
+    np.savez(a / "replay.npz", **{k: v[:, keep, :] for k, v in z.items()})
+    for p, t in ((a, [ids[i] for i in keep]), (b, ids)):
+        s = json.loads((p / "summary.json").read_text())
+        (p / "summary.json").write_text(json.dumps(s | {"n_tasks": len(t), "task_ids": t}))
+    out = compare(a, b, CFG, [0.2], n_boot=10, n_splits=3)
+    assert out["n_tasks"] == 299 and out["dropped_tasks"] == ["bcb/7"]
+    assert out["alphas"][0]["cost_ratio_ci"] == [0.5, 0.5]
