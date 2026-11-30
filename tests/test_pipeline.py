@@ -265,6 +265,30 @@ def test_annotation_rerun_over_unparsable_replies_returns_zero(tmp_path):
     assert annotate_confidence(cfg["paths"]["pools"], "toy", "t1", Mumbler(), by_id, workers=1) == 0
 
 
+def test_rating_cut_off_by_its_budget_is_asked_again_with_more_room(tmp_path):
+    from codeladder.generate import annotate_confidence
+    from codeladder.llm import Completion
+
+    tasks = toy_tasks()
+    cfg = {"paths": {"pools": str(tmp_path / "pools")}, "generation": GEN, "probes": PROBES,
+           "execution": EXEC}  # fmt: skip
+    generate_pools(tasks, "t1", FakeClient(SOLUTIONS, bug_every=2), cfg, workers=2)
+
+    class Reasoner:  # spends the whole budget thinking unless it gets more room
+        budgets = []
+
+        def complete(self, messages, max_tokens, **kw):
+            Reasoner.budgets.append(max_tokens)
+            if max_tokens < 2048:
+                return Completion(text="", tokens_in=5, tokens_out=max_tokens, latency_s=0.0)
+            return Completion(text="Confidence: 80", tokens_in=5, tokens_out=300, latency_s=0.0)
+
+    by_id = {t.task_id: t for t in tasks}
+    n = annotate_confidence(cfg["paths"]["pools"], "toy", "t1", Reasoner(), by_id, workers=1,
+                            max_tokens=512)  # fmt: skip
+    assert n > 0 and set(Reasoner.budgets) == {512, 2048}
+
+
 def test_prefilled_confidence_redo_keeps_old_rating(tmp_path):
     from codeladder.generate import annotate_confidence
     from codeladder.llm import Completion
@@ -332,3 +356,43 @@ def test_cli_evaluate_restricts_to_task_ids(tmp_path):
     assert main(args) == 0
     full = [p for p in runs.glob("*/summary.json") if "-sub" not in str(p)]
     assert json.loads(full[0].read_text())["n_tasks"] == 3
+
+
+def test_annotation_stops_when_the_server_is_down(tmp_path):
+    import pytest
+
+    from codeladder.generate import _annotate_files
+
+    calls = []
+
+    def work(f):  # each request to a dead server fails after its retries
+        import time
+
+        calls.append(f)
+        time.sleep(0.02)
+        raise RuntimeError("Connection error.")
+
+    with pytest.raises(RuntimeError, match="in a row"):
+        _annotate_files(list(range(100)), work, 1, "P(True) annotation")
+    assert len(calls) < 100  # the rest was cancelled
+
+
+def test_your_own_task_file_loads_and_prepares(tmp_path, monkeypatch):
+    import shutil
+    from pathlib import Path
+
+    import pytest
+
+    from codeladder.executor import canon
+    from codeladder.tasks import load_tasks, prepare_task
+
+    src = Path(__file__).resolve().parents[1] / "examples" / "tasks" / "example.jsonl"
+    shutil.copy(src, tmp_path / "mine.jsonl")
+    monkeypatch.setenv("CODELADDER_TASKS_DIR", str(tmp_path))
+    tasks = load_tasks("mine")
+    assert [t.benchmark for t in tasks] == ["mine"] * 3
+    t = prepare_task(next(t for t in tasks if t.entry_point == "word_count"))
+    assert t.visible_expected == [canon(3), canon(1)] and t.hidden_expected[0] == canon(0)
+    (tmp_path / "bad.jsonl").write_text('{"task_id": "x", "prompt": "p"}\n')
+    with pytest.raises(ValueError, match="missing"):
+        load_tasks("bad")
