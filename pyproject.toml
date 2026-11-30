@@ -31,7 +31,7 @@ analysis = [
 dev = [
   "pytest>=8.0",
   "ruff>=0.5",
-  "packaging>=23",  # scripts/verify_wheels.py
+  "packaging>=23",  # scripts/data/verify_wheels.py
 ]
 
 [project.scripts]

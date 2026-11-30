@@ -18,4 +18,5 @@ jobs:
           python-version: ${{ matrix.python-version }}
       - run: pip install -e ".[dev]"
       - run: ruff check src tests scripts --select E,F,W,I,B --ignore E501
+      - run: ruff format --check src tests
       - run: pytest
