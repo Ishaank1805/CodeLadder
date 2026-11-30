@@ -17,5 +17,5 @@ source "$HOME/codeladder/scripts/ada/common.sh"
 activate_venv
 cd "$CL_REPO"
 for b in humaneval mbpp; do
-  python scripts/preflight_evalplus.py "$b" --out results/analysis/preflight --workers 12
+  python scripts/data/preflight_evalplus.py "$b" --out results/analysis/preflight --workers 12
 done

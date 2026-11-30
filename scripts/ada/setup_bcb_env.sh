@@ -31,7 +31,7 @@ fi
 "$ENV/bin/python" --version
 PIP=("$ENV/bin/python" -m pip)
 "${PIP[@]}" download -r "$REQ" -r "$BUILD" -d "$WHEELS" --index-url "$MIRROR" --timeout 120 --retries 10
-"${CL_VENV:-$HOME/venvs/codeladder}/bin/python" "$REPO/scripts/verify_wheels.py" "$WHEELS"
+"${CL_VENV:-$HOME/venvs/codeladder}/bin/python" "$REPO/scripts/data/verify_wheels.py" "$WHEELS"
 "${PIP[@]}" install --no-index --find-links "$WHEELS" -r "$BUILD"
 SRC=$(find "$WHEELS" -maxdepth 1 \( -name '*.tar.gz' -o -name '*.zip' \) -printf '%f\n' \
   | sed -E 's/-[0-9][^-]*\.(tar\.gz|zip)$//' | sort -u)
