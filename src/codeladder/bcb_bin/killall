@@ -5,7 +5,7 @@ status=1
 for a in "$@"; do
   case "$a" in
     -s|--signal) sig="next" ;;
-    -*) [ "$sig" = "next" ] && sig="$a"; : ;;
+    -*) sig="$a" ;;  # -9, -KILL, -SIGTERM (after -s: the signal name as well)
     *) if [ "$sig" = "next" ]; then sig="-$a"; else /usr/bin/pkill ${sig:+$sig} -s "${BCB_SID:?}" -x "$a" && status=0; fi ;;
   esac
 done

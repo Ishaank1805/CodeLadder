@@ -1,6 +1,6 @@
 """X18: BigCodeBench (library-heavy function tasks with unit tests).
 
-Tasks come from data/bcb/tasks.jsonl (``scripts/prepare_bcb.py``, release v0.1.4, the
+Tasks come from data/bcb/tasks.jsonl (``scripts/data/prepare_bcb.py``, release v0.1.4, the
 "complete" prompts). Each task's unittest class is split as a developer would have it: the
 first test method is the visible test (signals, repair feedback); all methods together are
 the hidden test (label, the benchmark's own pass criterion). Programs run in the benchmark's
@@ -126,6 +126,32 @@ def _limits(as_bytes: int, data_bytes: int):
     return apply
 
 
+def _kill_descendants(root: int) -> int:
+    """SIGKILL every live descendant of ``root`` (found through /proc parent links), including
+    children that left the process group or session with setsid; returns how many."""
+    children: dict[int, list[int]] = {}
+    for d in os.listdir("/proc"):
+        if not d.isdigit():
+            continue
+        try:
+            with open(f"/proc/{d}/stat") as fh:
+                ppid = int(fh.read().rsplit(")", 1)[1].split()[1])
+        except (OSError, ValueError, IndexError):
+            continue
+        children.setdefault(ppid, []).append(int(d))
+    todo, found = list(children.get(root, [])), []
+    while todo:
+        pid = todo.pop()
+        found.append(pid)
+        todo.extend(children.get(pid, []))
+    for pid in found:
+        try:
+            os.kill(pid, signal.SIGKILL)
+        except OSError:
+            pass
+    return len(found)
+
+
 def run_bcb(
     code: str,
     test_code: str,
@@ -195,6 +221,7 @@ def run_bcb(
             else {"fatal": "crashed", "detail": err.decode(errors="replace")[-1500:] or "no output"}
         )
     except subprocess.TimeoutExpired:
+        _kill_descendants(proc.pid)  # also children that started their own session
         os.killpg(proc.pid, signal.SIGKILL)
         proc.communicate()
         res = {"fatal": "timeout", "detail": "total time limit"}
