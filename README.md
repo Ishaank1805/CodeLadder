@@ -20,7 +20,7 @@ Details, numbers and commands: [docs/RESULTS.md](docs/RESULTS.md) (summary at th
 
 | File | Contents |
 | --- | --- |
-| [Final report (PDF)](docs/CodeLadder_final_report.pdf) | CodeLadder: Risk-Controlled Model Cascades for Code Generation |
+| [Final report (PDF)](docs/CodeLadder_final_paper.pdf) | CodeLadder: Risk-Controlled Model Cascades for Code Generation |
 | [docs/RESULTS.md](docs/RESULTS.md) | summary of findings, the proposal's hypotheses with their outcome, a map from each finding to its figure and table; then every result with the command that produced it, newest first |
 | [docs/demo/](docs/demo/) | the demo video (`codeladder_demo.mp4`, about 4 minutes, 1080p, captions in the picture) and its subtitle file |
 
