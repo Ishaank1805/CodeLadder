@@ -48,7 +48,9 @@ RUN_NAME = re.compile(
     r"^(?P<bench>[a-z+]+)-(?P<tiers>(?:(?:t\d|d\d|api)-)+)resample-(?P<score>[a-z_]+)"
     r"-(?P<family>shared|singles|subsets|two_level)(?P<tag>.*)$"
 )
-CATALOG_TAG = re.compile(r"^-k64(?P<lean>-lb1)?(?:-all7)?(?:-agr)?$")
+# Runs pinned to the API subsets (-subset_api400) are offered only when they include the API
+# tier; their Qwen-only references repeat settings the full runs already offer.
+CATALOG_TAG = re.compile(r"^-k64(?P<lean>-lb1)?(?:-all7)?(?:-agr)?(?P<subset>-subset_api400)?$")
 RUN_BENCHES = {
     "humaneval+mbpp": ["humaneval", "mbpp"],
     "livecodebench": ["livecodebench"],
@@ -121,6 +123,7 @@ class Demo:
         self._tasks: dict[str, dict[str, Any]] = {}
         self._lock = threading.Lock()
         self._catalog: list[dict[str, Any]] | None = None
+        self._subsets: dict[str, set[str]] = {}  # run -> its task ids, for subset runs
         self._certified: dict[tuple[str, float], dict[str, Any]] = {}
         self._pools: tuple[tuple[str, tuple[str, ...]], dict[str, Any]] | None = None
         self._live: tuple[float, dict[str, Any]] | None = None
@@ -137,15 +140,16 @@ class Demo:
             return self._tasks[bench]
 
     def policies(self) -> list[dict[str, Any]]:
-        out = []
+        out, seen = [], set()
         for d in self.policy_dirs:
             for f in sorted(d.glob("*.json")) if d.exists() else []:
                 try:
                     meta = json.loads(f.read_text())
                 except json.JSONDecodeError:
                     continue
-                if "thresholds" not in meta:
-                    continue
+                if "thresholds" not in meta or f.stem in seen:
+                    continue  # a policy kept in both folders is listed once
+                seen.add(f.stem)
                 run = meta.get("source_run", "")
                 benches = [b for b in BENCHMARKS if b in run.split("-")[0].split("+")] or sorted(
                     f.name.removesuffix(".pkl.gz") for f in self.bundle.glob("*.pkl.gz")
@@ -166,6 +170,8 @@ class Demo:
             if not m or not t or m.group("bench") not in RUN_BENCHES:
                 continue
             tiers = m.group("tiers").strip("-").split("-")
+            if t.group("subset") and "api" not in tiers:
+                continue
             family = m.group("family") if len(tiers) > 1 else "single"
             lean = bool(t.group("lean")) and family in ("subsets", "two_level")
             key = (m.group("bench"), tuple(tiers), family, m.group("score"), lean)
@@ -182,11 +188,27 @@ class Demo:
                 }
                 for c in s.get("calibrated", []) if c.get("certified_splits")
             }  # fmt: skip
+            # The largest rung on its own, calibrated at the same risk level: what the ladder saves.
+            top_runs = (s.get("baselines") or {}).get(f"calibrated-only-{tiers[-1]}") or []
+            top = {
+                "tier": tiers[-1],
+                "split": {
+                    f"{c['alpha']:g}": {
+                        "solved": c.get("mean_solved"),
+                        "cost": c.get("mean_test_cost"),
+                    }
+                    for c in top_runs
+                    if c.get("certified_splits")
+                },
+            }
             out.append({
                 "run": d.name, "bench": m.group("bench"), "benchmarks": RUN_BENCHES[m.group("bench")],
+                "top": top if len(tiers) > 1 else None,
                 "tiers": tiers, "family": family, "score": m.group("score"), "lean": lean,
-                "n_tasks": s.get("n_tasks"), "split": split,
+                "n_tasks": s.get("n_tasks"), "split": split, "subset": bool(t.group("subset")),
             })  # fmt: skip
+            if t.group("subset"):
+                self._subsets[d.name] = set(s.get("task_ids") or [])
         self._catalog = out
         return out
 
@@ -201,7 +223,7 @@ class Demo:
             if entry is None:
                 raise ValueError(f"unknown run {run}")
             meta = export_policy(find_result(self.results, run), self.cfg, alpha)
-            self._certified[key] = meta | {"id": f"run:{run}@{alpha}",
+            self._certified[key] = meta | {"id": f"run:{run}@{alpha}", "run": run,
                                            "benchmarks": entry["benchmarks"]}  # fmt: skip
         return self._certified[key]
 
@@ -266,8 +288,16 @@ class Demo:
                 self._pools = (key, load_pools(self.cfg["paths"]["pools"], bench, tiers))
             return self._pools[1]
 
-    def task_list(self, bench: str, tiers: list[str]) -> list[dict[str, Any]]:
+    def run_tasks(self, run: str | None) -> set[str] | None:
+        """The task ids a subset run was evaluated on (None: every task of its benchmarks)."""
+        self.catalog()
+        return self._subsets.get(run) if run else None
+
+    def task_list(
+        self, bench: str, tiers: list[str], run: str | None = None
+    ) -> list[dict[str, Any]]:
         pools = Path(self.cfg["paths"]["pools"]) / bench
+        only = self.run_tasks(run)
         have = None
         for t in tiers:
             ids = {f.stem.replace("__", "/") for f in (pools / t).glob("*.json")}
@@ -277,6 +307,7 @@ class Demo:
             {"id": tid, "difficulty": r.get("difficulty"), "replay": tid in (have or set()),
              "mode": r.get("mode")}
             for tid, r in rows.items()
+            if only is None or tid in only
         ]  # fmt: skip
 
     # -- runs
@@ -338,7 +369,16 @@ class Demo:
             bench = "custom"
         else:
             bench, tid = req["benchmark"], req["task_id"]
-            task = bundle_task(self.tasks(bench)[tid], tid, bench)
+            rows = self.tasks(bench)
+            if tid not in rows:
+                send(
+                    {
+                        "type": "error",
+                        "message": f"{tid} is not a {bench} task: pick a task from the list.",
+                    }
+                )
+                return
+            task = bundle_task(rows[tid], tid, bench)
         send({"type": "problem", "id": task.task_id, "prompt": task.prompt, "mode": task.mode})
         if req.get("mode") == "live":
             from .llm import OpenAIChatClient, ResponseCache
@@ -390,7 +430,8 @@ class Demo:
         for b in benches:
             send({"type": "loading", "benchmark": b})
             pools = self.bench_pools(b, tiers)
-            items += [(b, tid, p) for tid, p in pools.items()]
+            only = self.run_tasks(meta.get("run") or meta.get("source_run"))
+            items += [(b, tid, p) for tid, p in pools.items() if only is None or tid in only]
         rng = random.Random(int(req.get("seed", 0)))
         rng.shuffle(items)
         n = int(req.get("n") or 0)
@@ -411,8 +452,27 @@ class Demo:
         send({"type": "batch_done"})
 
 
+_LONG_DECIMAL = re.compile(r"\d+\.\d{7,}")
+
+
+def _short_decimals(text: str) -> str:
+    """Round decimals with more than six places to six significant digits (a float printed in
+    full, such as 0.515873015873015928, is noise in a one-line message)."""
+
+    def cut(m: re.Match[str]) -> str:
+        v = float(m.group(0))
+        out = f"{v:.6g}"
+        return out if "e" not in out else m.group(0)
+
+    return _LONG_DECIMAL.sub(cut, text)
+
+
 def _feedback_line(c: Candidate) -> str:
     """One readable line about a visible-test failure (values as Python, not our encoding)."""
+    return _short_decimals(_feedback_text_line(c))
+
+
+def _feedback_text_line(c: Candidate) -> str:
     from .prompts import _show
 
     if c.visible_pass_rate >= 1.0:
@@ -478,7 +538,7 @@ def make_handler(app: Demo):
                     except ValueError as e:  # nothing certified at this alpha
                         self._json({"error": str(e)})
                 elif url.path == "/api/tasks":
-                    self._json(app.task_list(q["benchmark"], q["tiers"].split(",")))
+                    self._json(app.task_list(q["benchmark"], q["tiers"].split(","), q.get("run")))
                 elif url.path == "/api/task":
                     row = app.tasks(q["benchmark"]).get(q["id"], {})
                     self._json({"prompt": row.get("prompt", ""), "mode": row.get("mode")})
