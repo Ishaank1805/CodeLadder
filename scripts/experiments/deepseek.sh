@@ -4,7 +4,7 @@
 # agreement alone. Needs DeepSeek ratings made with the prefilled answer (conf_prefill).
 # RESULTS.md: "X1 / X10 corrected".
 source "$(dirname "$0")/common.sh"
-py scripts/show_results.py ratings humaneval/d1 humaneval/d2 humaneval/d3 mbpp/d1 mbpp/d2 mbpp/d3 \
+py scripts/analysis/show_results.py ratings humaneval/d1 humaneval/d2 humaneval/d3 mbpp/d1 mbpp/d2 mbpp/d3 \
   livecodebench/d1 livecodebench/d2 livecodebench/d3 humaneval/t3
 for s in agreement_selfconf agreement; do
   sfx=""; [ "$s" = agreement ] && sfx="-agr"

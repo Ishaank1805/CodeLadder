@@ -2,7 +2,7 @@
 # E6: cost measured as GPU energy (busy seconds only) instead of weighted tokens.
 # RESULTS.md: "E6 energy cost of reliability".
 source "$(dirname "$0")/common.sh"
-py scripts/recompute_energy.py
+py scripts/data/recompute_energy.py
 S="--score agreement_selfconf --abstain-factor 64 --cost-metric energy_j"
 for B in "humaneval mbpp" livecodebench; do
   for f in singles subsets two_level; do

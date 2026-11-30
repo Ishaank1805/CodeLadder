@@ -54,7 +54,8 @@ def test_batch_commands_parse(batch):
         argv = shlex.split(ln[3:])
         if (
             argv
-            and argv[0] in ("scripts/show_results.py", "scripts/count_validity.py")
+            and argv[0]
+            in ("scripts/analysis/show_results.py", "scripts/analysis/count_validity.py")
             or (argv and argv[0].endswith(".py"))
         ):
             continue  # helper scripts, not the codeladder command
