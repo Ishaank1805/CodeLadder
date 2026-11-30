@@ -16,6 +16,8 @@ from __future__ import annotations
 
 import json
 import re
+import statistics
+import time
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -276,6 +278,68 @@ def solve(
     log("abstain: no candidate certified at this risk level")
     emit({"type": "abstain"})
     return {"accepted": None, "tier": None, "drawn": all_drawn, "trace": trace}
+
+
+def run_many(
+    tasks: list[Task],
+    policy: Policy,
+    tiers: list[str],
+    clients: dict[str, Any],
+    cfg: dict[str, Any],
+    pools: dict[str, list[TierPool]] | None = None,
+    prepare: Callable[[Task], None] | None = None,
+    log: Log = print,
+) -> dict[str, Any]:
+    """Run the policy live on several tasks, one after another, timing each end to end (model
+    calls, sandbox runs and ratings). With cached ``pools`` the same task is also replayed
+    offline, to compare the live decision with the replayed one."""
+    rows: list[dict[str, Any]] = []
+    for n, task in enumerate(tasks, 1):
+        if prepare is not None:
+            prepare(task)
+        start = time.perf_counter()
+        out = solve(task, policy, tiers, clients, cfg, log=lambda m: None)
+        seconds = time.perf_counter() - start
+        acc = out["accepted"]
+        row = {
+            "task_id": task.task_id,
+            "seconds": round(seconds, 3),
+            "tier": out["tier"],
+            "accepted": acc is not None,
+            "correct": bool(acc is not None and acc.hidden_pass),
+            "drawn": len(out["drawn"]),
+            "tokens": sum(c.tokens_out + c.tokens_in for c in out["drawn"]),
+        }
+        if pools is not None and task.task_id in pools:
+            o = run_task(pools[task.task_id], policy, 0)
+            row["replay_tier"] = tiers[o.tier_index] if o.tier_index is not None else None
+            row["replay_correct"] = bool(o.accepted is not None and o.accepted.hidden_pass)
+        rows.append(row)
+        log(f"{n}/{len(tasks)} {task.task_id}: {row['tier'] or 'abstain'}, "
+            f"{'right' if row['correct'] else 'wrong' if row['accepted'] else '-'}, {seconds:.1f} s")  # fmt: skip
+    secs = sorted(r["seconds"] for r in rows)
+    k = len(rows)
+    summary: dict[str, Any] = {
+        "tasks": k,
+        "answered": sum(r["accepted"] for r in rows) / k,
+        "solved": sum(r["correct"] for r in rows) / k,
+        "accepted_wrong": sum(r["accepted"] and not r["correct"] for r in rows) / k,
+        "seconds_median": statistics.median(secs),
+        "seconds_mean": sum(secs) / k,
+        "seconds_p90": secs[min(k - 1, int(0.9 * k))],
+        "by_tier": {
+            (t or "abstain"): {
+                "tasks": sum(r["tier"] == t for r in rows),
+                "seconds_median": statistics.median([r["seconds"] for r in rows if r["tier"] == t]),
+            }
+            for t in {r["tier"] for r in rows}
+        },
+    }
+    if any("replay_tier" in r for r in rows):
+        rep = [r for r in rows if "replay_tier" in r]
+        summary["same_tier_as_replay"] = sum(r["tier"] == r["replay_tier"] for r in rep) / len(rep)
+        summary["replay_solved"] = sum(r["replay_correct"] for r in rep) / len(rep)
+    return {"summary": summary, "tasks": rows}
 
 
 def replay(
