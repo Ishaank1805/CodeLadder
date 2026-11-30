@@ -47,6 +47,11 @@ tier_overrides:
     max_tokens: 4096
     repair: {parents: 0, depth: 0}
     conf_max_tokens: 512     # the confidence rating also comes after reasoning
+  api_med:                   # medium effort reasons longer: more room for both
+    n_samples: 8
+    max_tokens: 8192
+    repair: {parents: 0, depth: 0}
+    conf_max_tokens: 2048
 
 probes:
   n: 20                      # extra inputs for behavioural agreement (never the hidden tests)
