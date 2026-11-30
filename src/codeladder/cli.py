@@ -23,6 +23,7 @@ Commands
   oracle-shift  X17: calibrate on weaker test oracles, measure the true risk
   export-policy X15: certify a run's family on all its tasks and save the chosen ladder
   solve         X15: run a saved policy on one problem (live models, or --replay from pools)
+  live-run      X15: run a saved policy live on a sample of benchmark tasks, timing each
   demo          X15: interactive demo in the browser (codeladder demo-bundle first, on the cluster)
   demo-bundle   X15: pack the tasks and pools the demo replays into data/demo
   energy-log    log GPU energy (run on the GPU node, next to the model server)
@@ -141,6 +142,8 @@ def _cmd_evaluate(args: argparse.Namespace) -> int:
         cfg["controller"]["lower_budget"] = args.lower_budget
     if args.cost_metric:
         cfg["evaluation"]["cost_metric"] = args.cost_metric
+    if args.input_weight is not None:
+        cfg["evaluation"]["input_weight"] = args.input_weight
     if args.method:
         cfg["evaluation"]["two_level_method"] = args.method
     enabled = {t.name: t for t in enabled_tiers(load_tiers(args.models))}
@@ -178,6 +181,7 @@ def _cmd_evaluate(args: argparse.Namespace) -> int:
         cfg["evaluation"]["cost_metric"],
         {t.name: t.params_b for t in tiers},
         cfg["controller"].get("score", "agreement"),
+        cfg["evaluation"].get("input_weight", 0.1),
     )
     out = result_path(
         cfg["paths"]["results"],
@@ -285,6 +289,41 @@ def _cmd_solve(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_live_run(args: argparse.Namespace) -> int:
+    import random
+
+    from .config import load_experiment, load_tiers
+    from .generate import load_pools
+    from .live import load_policy, run_many
+    from .llm import OpenAIChatClient, ResponseCache
+    from .tasks import load_tasks, prepare_task
+
+    cfg = load_experiment(args.experiment)
+    policy, meta = load_policy(args.policy)
+    tiers = meta["tiers"]
+    tasks = [t for b in args.benchmark for t in load_tasks(b)]
+    tasks = random.Random(args.seed).sample(tasks, min(args.sample, len(tasks)))
+    pools: dict = {}
+    for b in args.benchmark:
+        pools.update(load_pools(cfg["paths"]["pools"], b, tiers))
+    enabled = {t.name: t for t in load_tiers(args.models)}
+    # A cache of its own (tag), so that a timing run makes real model calls.
+    cache = Path(cfg["paths"]["llm_cache"])
+    clients = {
+        n: OpenAIChatClient(enabled[n], ResponseCache(cache / f"live-{args.cache_tag}-{n}.sqlite"))
+        for n, th in zip(tiers, policy.thresholds, strict=True)
+        if th is not None
+    }
+    print(f"policy: {meta.get('setting')} from {meta.get('source_run')} (alpha {meta['alpha']})")
+    out = run_many(tasks, policy, tiers, clients, cfg, pools=pools, prepare=prepare_task)
+    out["policy"] = meta
+    print(json.dumps(out["summary"], indent=1))
+    if args.json:
+        Path(args.json).parent.mkdir(parents=True, exist_ok=True)
+        Path(args.json).write_text(json.dumps(out, indent=1))
+    return 0
+
+
 def _cmd_bcb_check(args: argparse.Namespace) -> int:
     from .bcb import BCB_DIR, check_references
     from .config import load_experiment
@@ -351,6 +390,7 @@ def _cmd_oracle_shift(args: argparse.Namespace) -> int:
         cfg["evaluation"]["cost_metric"],
         {t.name: t.params_b for t in tiers},
         cfg["controller"].get("score", "agreement"),
+        cfg["evaluation"].get("input_weight", 0.1),
     )
     summary = run_oracle_shift(
         list(pools.values()), names, outcomes, cfg, cost_fn, family=args.family
@@ -446,8 +486,10 @@ def _cmd_economics(args: argparse.Namespace) -> int:
     if args.lower_budget is not None:
         cfg["controller"]["lower_budget"] = args.lower_budget
     pools = {}
+    keep = set(json.loads(Path(args.task_ids).read_text())) if args.task_ids else None
     for bench in args.benchmark:
-        pools.update(load_pools(cfg["paths"]["pools"], bench, args.tiers))
+        bp = load_pools(cfg["paths"]["pools"], bench, args.tiers)
+        pools.update({t: p for t, p in bp.items() if keep is None or t in keep})
     if not pools:
         print(f"no tasks with pools for all tiers {args.tiers}")
         return 1
@@ -891,9 +933,7 @@ def build_parser() -> argparse.ArgumentParser:
     g = cmd("generate")
     g.add_argument("--tier", required=True)
     g.add_argument(
-        "--benchmark",
-        required=True,
-        choices=["toy", "humaneval", "mbpp", "livecodebench", "bigcodebench"],
+        "--benchmark", required=True, help="a built-in benchmark or your own task file name"
     )
     g.add_argument("--limit", type=int)
     g.add_argument("--task-ids", help="JSON list of task ids to generate (a fixed subset)")
@@ -942,6 +982,9 @@ def build_parser() -> argparse.ArgumentParser:
     )
     e.add_argument(
         "--cost-metric", choices=["weighted_tokens", "tokens", "energy_j", "gpu_s"], help="E6"
+    )
+    e.add_argument(
+        "--input-weight", type=float, help="weight of input tokens in weighted_tokens (default 0.1)"
     )
     e.add_argument(
         "--max-repair-depth", type=int, default=0, help="ablation: cut repair chains to N rounds"
@@ -1013,14 +1056,23 @@ def build_parser() -> argparse.ArgumentParser:
     xs = cmd("solve")
     xs.add_argument("--policy", required=True, help="JSON from export-policy")
     xs.add_argument(
-        "--benchmark",
-        default="humaneval",
-        choices=["humaneval", "mbpp", "livecodebench", "bigcodebench"],
+        "--benchmark", default="humaneval", help="a built-in benchmark or your own task file name"
     )
     xs.add_argument("--task-id", help="benchmark task id (e.g. HumanEval/0)")
     xs.add_argument("--problem", help="custom problem JSON: prompt, entry_point, tests")
     xs.add_argument("--replay", action="store_true", help="decisions from cached pools, no models")
     xs.add_argument("--perm", type=int, default=0, help="replay: sample order")
+
+    lr = cmd("live-run")
+    lr.add_argument("--policy", required=True, help="JSON from export-policy")
+    lr.add_argument(
+        "--benchmark", nargs="+", default=["humaneval", "mbpp"],
+        help="built-in benchmarks or your own task file names",
+    )  # fmt: skip
+    lr.add_argument("--sample", type=int, default=50, help="number of tasks (random, seeded)")
+    lr.add_argument("--seed", type=int, default=0)
+    lr.add_argument("--cache-tag", default="run", help="separate response cache for this run")
+    lr.add_argument("--json", help="write per-task rows and the summary here")
 
     bc = cmd("bcb-check")
     bc.add_argument("--workers", type=int, default=8)
@@ -1080,6 +1132,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="price of the top tier per token, relative to the cheapest tier",
     )  # fmt: skip
     xe.add_argument("--lower-budget", type=int, help="draws allowed below the last ladder tier")
+    xe.add_argument("--task-ids", help="JSON list of task ids: only these tasks (a fixed subset)")
     xe.add_argument("--tag", default="")
 
     xa = cmd("actions")
@@ -1157,6 +1210,7 @@ def main(argv: list[str] | None = None) -> int:
         "demo": _cmd_demo,
         "demo-bundle": _cmd_demo_bundle,
         "solve": _cmd_solve,
+        "live-run": _cmd_live_run,
         "energy-log": _cmd_energy_log,
         "attach-energy": _cmd_attach_energy,
     }
