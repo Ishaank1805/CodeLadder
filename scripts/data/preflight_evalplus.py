@@ -4,8 +4,8 @@ For every task we judge the reference solution and up to 3 AST mutants (small bu
 such as + -> -, < -> <=, constant + 1) with our harness, then run
 ``evalplus.evaluate`` on the same programs and compare pass/fail verdicts.
 
-    python scripts/preflight_evalplus.py humaneval --out results/analysis/preflight --workers 8
-    python scripts/preflight_evalplus.py mbpp --out results/analysis/preflight --workers 8
+    python scripts/data/preflight_evalplus.py humaneval --out results/analysis/preflight --workers 8
+    python scripts/data/preflight_evalplus.py mbpp --out results/analysis/preflight --workers 8
 
 Needs ``pip install evalplus``. Uses up to ~4 GB per worker on a few tasks, so run
 it on Ada (scripts/ada/preflight.sbatch) rather than a small laptop.
@@ -24,7 +24,7 @@ from collections import defaultdict
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent / "src"))
 
 from codeladder.config import load_experiment  # noqa: E402
 from codeladder.generate import evaluate_code  # noqa: E402

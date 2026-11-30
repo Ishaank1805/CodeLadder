@@ -2,7 +2,7 @@
 its Hard subset into data/bcb/ through the Hugging Face datasets API (JSON rows, no extra
 packages):
 
-    python scripts/prepare_bcb.py [--split v0.1.4]
+    python scripts/data/prepare_bcb.py [--split v0.1.4]
 
 Writes data/bcb/tasks.jsonl (task_id, complete_prompt, instruct_prompt, code_prompt,
 canonical_solution, test, entry_point, libs), data/bcb/hard_ids.json, and the API tier's
@@ -19,7 +19,7 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 API = "https://datasets-server.huggingface.co/rows"
 KEEP = ("task_id", "complete_prompt", "instruct_prompt", "code_prompt", "canonical_solution",
         "test", "entry_point", "libs")  # fmt: skip
