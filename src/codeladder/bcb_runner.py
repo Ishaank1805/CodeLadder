@@ -1,6 +1,8 @@
 """BigCodeBench test runner, executed by the benchmark's own Python (``~/venvs/bcb``).
 
-Standalone (standard library plus whatever the task imports). Reads one JSON payload on
+Standalone (standard library plus whatever the task imports). Generated code may only signal
+processes of its own session (os.kill fence, session-limited kill / pkill / killall on PATH,
+and commands that would kill anything else become no-ops). Reads one JSON payload on
 stdin: {"code", "test", "methods", "probes", "load_timeout", "method_timeout", "probe_timeout"}, runs in the
 current directory (a fresh temporary directory chosen by the parent), and prints one JSON line:
 {"fatal": str|null, "detail": str, "methods": {name: {"status", "detail"}}, "probes": [str]}.
@@ -61,6 +63,35 @@ def _norm(x, depth=0):
     return re.sub(r" at 0x[0-9a-fA-F]+", "", type(x).__name__ + ":" + repr(x))[:2000]
 
 
+_REAL_KILL = os.kill  # before the fence replaces it
+
+
+def _kill_descendants(root: int) -> int:
+    """SIGKILL every live descendant of ``root`` (found through /proc parent links), including
+    children that left the process group or session with setsid; returns how many."""
+    children: dict[int, list[int]] = {}
+    for d in os.listdir("/proc"):
+        if not d.isdigit():
+            continue
+        try:
+            with open(f"/proc/{d}/stat") as fh:
+                ppid = int(fh.read().rsplit(")", 1)[1].split()[1])
+        except (OSError, ValueError, IndexError):
+            continue
+        children.setdefault(ppid, []).append(int(d))
+    todo, found = list(children.get(root, [])), []
+    while todo:
+        pid = todo.pop()
+        found.append(pid)
+        todo.extend(children.get(pid, []))
+    for pid in found:
+        try:
+            _REAL_KILL(pid, signal.SIGKILL)
+        except OSError:
+            pass
+    return len(found)
+
+
 def _fence_signals():
     """Generated code may only signal processes of its own session: no os.kill / killpg of the
     model server or other processes of the same user on the node (psutil uses os.kill too).
@@ -88,8 +119,41 @@ def _fence_signals():
     os.kill, os.killpg = kill, killpg
 
 
+_KILL_WORDS = re.compile(r"(?<![\w-])(kill|pkill|killall|killall5|xkill|taskkill)(?![\w-])")
+
+
+def _mentions_kill(cmd) -> bool:
+    if isinstance(cmd, (list, tuple)):
+        cmd = " ".join(str(c) for c in cmd)
+    return bool(_KILL_WORDS.search(str(cmd)))
+
+
+def _guard_commands():
+    """Commands that signal processes become successful no-ops, as in BigCodeBench's own
+    harness: a shell's builtin ``kill`` or an absolute path such as /usr/bin/pkill would
+    bypass the PATH stubs and the os.kill fence (BigCodeBench/348 candidates do this)."""
+    import subprocess
+
+    real_system, real_popen = os.system, os.popen
+
+    def system(cmd):
+        return 0 if _mentions_kill(cmd) else real_system(cmd)
+
+    def popen(cmd, *args, **kwargs):
+        return real_popen("true" if _mentions_kill(cmd) else cmd, *args, **kwargs)
+
+    class GuardedPopen(subprocess.Popen):  # run, call, check_output all go through Popen
+        def __init__(self, args, *a, **kw):
+            if _mentions_kill(args):
+                args = "true" if kw.get("shell") else ["true"]
+            super().__init__(args, *a, **kw)
+
+    os.system, os.popen, subprocess.Popen = system, popen, GuardedPopen
+
+
 def main():
     _fence_signals()
+    _guard_commands()
     payload = json.loads(sys.stdin.read())
     out = {"fatal": None, "detail": "", "methods": {}, "probes": []}
     real_stdout = sys.stdout
@@ -185,6 +249,7 @@ def main():
                     signal.alarm(0)
                 out["probes"].append(val)
     sys.stdout = real_stdout
+    _kill_descendants(os.getpid())  # nothing the program started outlives the test
     print(json.dumps(out))
 
 
@@ -192,6 +257,7 @@ if __name__ == "__main__":
     try:
         main()
     except BaseException:  # noqa: BLE001
+        _kill_descendants(os.getpid())
         sys.stdout = sys.__stdout__
         print(
             json.dumps(

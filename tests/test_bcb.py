@@ -174,6 +174,10 @@ def test_generated_code_cannot_signal_processes_outside_its_session():
         "    subprocess.run(['pkill', '-f', 'sleep 41.5'])\n"
         "    subprocess.run(['kill', str(VICTIM)], stderr=subprocess.DEVNULL)\n"
         "    subprocess.run(['killall', 'sleep'], stderr=subprocess.DEVNULL)\n"
+        "    subprocess.Popen(f'kill {VICTIM}', shell=True).wait()\n"  # shell builtin kill
+        "    os.system(f'kill -9 {VICTIM}')\n"
+        "    subprocess.run(['/usr/bin/pkill', '-f', 'sleep 41.5'])\n"  # absolute path
+        "    os.popen(f'kill {VICTIM}').read()\n"
         "    own = subprocess.Popen(['sleep', '30'])\n"
         "    os.kill(own.pid, signal.SIGTERM)\n"  # its own child: allowed
         "    own.wait(timeout=5)\n"
@@ -190,3 +194,31 @@ def test_generated_code_cannot_signal_processes_outside_its_session():
     finally:
         outside.send_signal(signal.SIGKILL)
         outside.wait()
+
+
+def test_processes_started_by_the_program_do_not_outlive_the_test(tmp_path):
+    import os
+    import time
+
+    marker = tmp_path / "pid"
+    code = (
+        "import subprocess\n"
+        "def task_func():\n"
+        "    p = subprocess.Popen(['sleep', '120'], start_new_session=True)\n"  # leaves the group
+        f"    open({str(marker)!r}, 'w').write(str(p.pid))\n"
+        "    return 1\n"
+    )
+    tests = (
+        "import unittest\nclass TestCases(unittest.TestCase):\n"
+        "    def test_case_1(self):\n        self.assertEqual(task_func(), 1)\n"
+    )
+    res = run_bcb(code, tests)
+    assert res["methods"]["test_case_1"]["status"] == "pass", res
+    pid = int(marker.read_text())
+    time.sleep(0.3)
+    try:
+        os.kill(pid, 0)
+        state = open(f"/proc/{pid}/stat").read().rsplit(")", 1)[1].split()[0]
+        assert state == "Z", "a child in its own session outlived the test"
+    except ProcessLookupError:
+        pass
