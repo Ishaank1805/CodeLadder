@@ -25,7 +25,9 @@ from .types import Candidate, TierPool
 CostFn = Callable[[Candidate], float]
 
 
-def make_cost_fn(metric: str, params_b: dict[str, float], score: str = "agreement") -> CostFn:
+def make_cost_fn(
+    metric: str, params_b: dict[str, float], score: str = "agreement", input_weight: float = 0.1
+) -> CostFn:
     # The verbalised-confidence score needs one extra request per visible-passing candidate.
     uses_conf = score in ("selfconf", "agreement_selfconf")
     uses_ptrue = score in ("ptrue", "agreement_ptrue")
@@ -37,8 +39,11 @@ def make_cost_fn(metric: str, params_b: dict[str, float], score: str = "agreemen
         extra = lambda c: 0  # noqa: E731
     if metric == "weighted_tokens":
         # The confidence request is almost entirely input (prompt + code), so it is weighted
-        # like other input tokens (0.1); its output is a single number.
-        return lambda c: (c.tokens_out + 0.1 * (c.tokens_in + extra(c))) * params_b.get(c.tier, 1.0)
+        # like other input tokens; its output is a single number. ``input_weight`` (0.1 by default)
+        # is an assumption, varied in the cost-weight check.
+        return lambda c: (
+            (c.tokens_out + input_weight * (c.tokens_in + extra(c))) * params_b.get(c.tier, 1.0)
+        )
     if metric == "tokens":
         return lambda c: float(c.tokens_out + c.tokens_in + extra(c))
     if metric == "energy_j":
