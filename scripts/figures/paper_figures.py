@@ -399,7 +399,8 @@ def router(root: Path, out: Path) -> None:
             axes[1, col].bar(xs, rel, w * 0.9, color=color, zorder=3)
         axes[1, col].axhline(1.0, color=INK, lw=0.8, ls="--")
         axes[0, col].set_title(title, fontsize=8)
-        axes[1, col].set_xticks(x, [f"α={a:g}" for a in alphas])
+        axes[1, col].set_xticks(x, [f"{a:g}" for a in alphas])
+        axes[1, col].set_xlabel("α")
     axes[0, 0].set_ylabel("solved (%)")
     axes[1, 0].set_ylabel("cost / model selection")
     handles, labels = axes[0, 0].get_legend_handles_labels()
@@ -545,6 +546,8 @@ def guaranteed(root: Path, out: Path) -> None:
 CI_LABELS = [
     ("ladders-vs-selection-evalplus", "sub-ladders (lean) − selection, HE/MBPP+"),
     ("api-ladders-vs-selection-evalplus", "API sub-ladders (lean) − selection, HE/MBPP+"),
+    ("api-ladders-vs-selection-lcb", "API sub-ladders (lean) − selection, LCB 400"),
+    ("api-ladders-vs-api-alone-lcb", "API sub-ladders (lean) − API alone, LCB 400"),
     ("ladders-vs-selection-lcb", "sub-ladders (lean) − selection, LCB"),
     ("twolevel-vs-selection-lcb", "two-level ladder − selection, LCB"),
     ("ladders-vs-selection-bcb", "sub-ladders (lean) − selection, BCB"),
@@ -552,6 +555,10 @@ CI_LABELS = [
     ("all7-vs-qwen-selection-lcb", "7 models − 4 Qwen, selection, LCB"),
     ("all7-vs-qwen-selection-bcb", "7 models − 4 Qwen, selection, BCB"),
     ("ptrue-vs-selfconf-selection-bcb", "P(True) − rating, selection, BCB"),
+    ("ptrue-vs-rating-selection-evalplus", "P(True) − rating, selection, HE/MBPP+"),
+    ("ptrue-vs-rating-selection-lcb", "P(True) − rating, selection, LCB"),
+    ("ptrue-vs-rating-ladders-lcb", "P(True) − rating, sub-ladders (lean), LCB"),
+    ("ptrue-vs-rating-ds33b-evalplus", "DS 33B: P(True) − rating, HE/MBPP+"),
     ("pareto-vs-paths-lcb", "Pareto Testing − Bonferroni paths, LCB"),
     ("lean-vs-full-budget-lcb", "lean − full lower rungs, LCB"),
     ("selfconf-vs-agreement-32b", "32B: + self-confidence − agreement only"),
