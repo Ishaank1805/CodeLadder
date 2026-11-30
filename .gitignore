@@ -1,0 +1,37 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+
+# Generated data and results (large; keep out of git, share via /share1 or a release)
+data/*
+!data/.gitkeep
+results/*
+!results/.gitkeep
+
+# Containers, model weights, logs
+*.sif
+models/
+logs/
+slurm-*.out
+
+# SLURM job output written to the working directory
+cl-*.out
+
+# Secrets
+.env
+*.key
+
+paper/**/*.aux
+paper/**/*.log
+paper/**/*.bbl
+paper/**/*.blg
+paper/**/*.fls
+paper/**/*.fdb_latexmk
+paper/**/*.out
+
+# LaTeX build output
+paper/**/main.pdf
