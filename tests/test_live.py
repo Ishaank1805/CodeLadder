@@ -9,7 +9,7 @@ from test_pipeline import EXEC, GEN, PROBES, SOLUTIONS, toy_tasks
 from codeladder.controller import run_task
 from codeladder.evaluate import make_cost_fn, run_experiment
 from codeladder.generate import generate_pools, load_pools
-from codeladder.live import export_policy, load_policy, replay, solve
+from codeladder.live import export_policy, load_policy, replay, run_many, solve
 
 
 def _cfg(tmp_path):
@@ -104,3 +104,27 @@ def test_custom_problem_runs_and_abstains_on_wrong_code(tmp_path):
         task, policy, meta["tiers"], {t: Model(bad) for t in meta["tiers"]}, cfg, log=lambda m: None
     )
     assert out["accepted"] is None and out["trace"][-1]["step"] == "abstain"
+
+
+def test_run_many_times_each_task_and_compares_with_replay(tmp_path):
+    cfg = _cfg(tmp_path)
+    tasks = toy_tasks()
+    generate_pools(tasks, "t1", FakeClient(SOLUTIONS, bug_every=2), cfg, workers=2)
+    generate_pools(tasks, "t2", FakeClient(SOLUTIONS, bug_every=5), cfg, workers=2)
+    pools = load_pools(cfg["paths"]["pools"], "toy", ["t1", "t2"])
+    policy, _ = load_policy_from(tmp_path, [0.9, 0.5])
+    clients = {t: FakeClient(SOLUTIONS, bug_every=2 if t == "t1" else 5) for t in ["t1", "t2"]}
+    out = run_many(tasks, policy, ["t1", "t2"], clients, cfg, pools=pools, log=lambda m: None)
+    s = out["summary"]
+    assert s["tasks"] == len(tasks) == len(out["tasks"])
+    assert 0 <= s["solved"] <= s["answered"] <= 1 and s["seconds_median"] >= 0
+    assert all(r["seconds"] >= 0 and "replay_tier" in r for r in out["tasks"])
+    assert 0 <= s["same_tier_as_replay"] <= 1
+
+
+def load_policy_from(tmp_path, thresholds):
+    meta = {"thresholds": thresholds, "n_init": 2, "max_draws": 2, "action": "resample",
+            "score": "agreement", "tiers": ["t1", "t2"], "alpha": 0.3}  # fmt: skip
+    path = tmp_path / "pol.json"
+    path.write_text(json.dumps(meta))
+    return load_policy(path)
