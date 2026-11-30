@@ -1,6 +1,6 @@
 """Move a flat results/ folder into the grouped layout (see src/codeladder/results.py).
 
-    python scripts/organise_results.py [results] [--dry-run]
+    python scripts/data/organise_results.py [results] [--dry-run]
 
 Run folders and result files are moved by name: evaluate runs to runs/<benchmarks>/, route-,
 actions-, economics-, guaranteed- and oracle- runs to their own folders, baselines-*.json to
@@ -14,7 +14,7 @@ import shutil
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(ROOT / "src"))
 from codeladder.results import PREFIX_GROUPS, result_path  # noqa: E402
 

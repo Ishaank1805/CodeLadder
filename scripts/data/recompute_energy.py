@@ -13,7 +13,7 @@ writes per candidate:
 Runs come from data/pools/runs.jsonl; the energy log and vLLM log of each run are found by tier
 and time in the logs directory. Run only when no job writes the pools being updated.
 
-    python scripts/recompute_energy.py --logs ~/codeladder_logs [--tiers t4] [--dry-run]
+    python scripts/data/recompute_energy.py --logs ~/codeladder_logs [--tiers t4] [--dry-run]
 """
 
 from __future__ import annotations
@@ -25,7 +25,7 @@ import sys
 import time
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
 
 from codeladder.energy import busy_energy_between, busy_times, energy_between  # noqa: E402
@@ -35,9 +35,11 @@ def cands(p: dict) -> list[dict]:
     return p["samples"] + [c for ch in p["repairs"].values() for c in ch]
 
 
-def log_span(path: Path) -> tuple[float, float]:
+def log_span(path: Path) -> tuple[float, float] | None:
     with open(path) as f:
         rows = list(csv.reader(f))
+    if len(rows) < 3:  # header plus fewer than two samples: no usable span
+        return None
     return float(rows[1][0]), float(rows[-1][0])
 
 
@@ -50,7 +52,7 @@ def main() -> int:
     args = ap.parse_args()
 
     logs = Path(args.logs)
-    spans = {p: log_span(p) for p in logs.glob("energy-*.csv")}
+    spans = {p: s for p in logs.glob("energy-*.csv") if (s := log_span(p)) is not None}
     runs = [json.loads(x) for x in (Path(args.pools) / "runs.jsonl").read_text().splitlines()]
     runs = [
         r
