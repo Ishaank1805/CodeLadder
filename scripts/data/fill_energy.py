@@ -4,7 +4,7 @@ For every Qwen tier (t1 to t4), candidates without ``energy_j`` get tokens_out x
 output token of that tier's other candidates), and are marked ``energy_estimated``. Run it
 only when no generation or annotation job is writing the same pools.
 
-    python scripts/fill_energy.py --benchmarks humaneval mbpp
+    python scripts/data/fill_energy.py --benchmarks humaneval mbpp
 """
 
 from __future__ import annotations
@@ -14,7 +14,7 @@ import json
 import statistics as st
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 
 
 def cands(p: dict) -> list[dict]:

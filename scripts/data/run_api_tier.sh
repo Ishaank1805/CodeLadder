@@ -3,13 +3,13 @@
 # key is rate-limited for hours, so this loop sleeps and resumes until all pools exist, then
 # adds self-confidence ratings the same way. Run on the cluster login node (network-bound):
 #
-#   nohup scripts/run_api_tier.sh humaneval mbpp > logs/api-tier.log 2>&1 &
-#   TASK_IDS=data/lcb/subset_api400.json nohup scripts/run_api_tier.sh livecodebench > logs/api-lcb.log 2>&1 &
-#   TASK_IDS=data/bcb/subset_api400.json nohup scripts/run_api_tier.sh bigcodebench > logs/api-bcb.log 2>&1 &
+#   nohup scripts/data/run_api_tier.sh humaneval mbpp > logs/api-tier.log 2>&1 &
+#   TASK_IDS=data/lcb/subset_api400.json nohup scripts/data/run_api_tier.sh livecodebench > logs/api-lcb.log 2>&1 &
+#   TASK_IDS=data/bcb/subset_api400.json nohup scripts/data/run_api_tier.sh bigcodebench > logs/api-bcb.log 2>&1 &
 #
 # Keys: GROQ_API_KEY_1.. in ~/.codeladder_keys (mode 600, never in git).
 set -u
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/../.."
 CL="${CL:-$HOME/venvs/codeladder/bin/codeladder}"
 TIER="${TIER:-api}"
 # TASK_IDS=<json list> restricts generation to a fixed subset (for example LiveCodeBench).
@@ -38,7 +38,11 @@ for bench in "$@"; do
     need=$(want "$bench") || exit 1
     [ "$have" -ge "$need" ] && break
     echo "[api] $(date +%F' '%H:%M) $bench: $have/$need pools"
-    nice "$CL" generate --tier "$TIER" --benchmark "$bench" --workers 4 "${SUBSET_ARGS[@]}" 2>&1 | grep -v "HTTP Request"
+    out=$(mktemp)
+    nice "$CL" generate --tier "$TIER" --benchmark "$bench" --workers 4 "${SUBSET_ARGS[@]}" 2>&1 | grep -v "HTTP Request" | tee "$out"
+    # Excluded tasks (BigCodeBench) never get a pool, so the count can stay below the target.
+    if grep -q " 0 tasks to generate" "$out"; then rm -f "$out"; break; fi
+    rm -f "$out"
     have2=$(have_pools "$bench")
     [ "$have2" -ge "$need" ] && break
     [ "$have2" -eq "$have" ] && sleep 3600  # no progress: quota spent, wait
