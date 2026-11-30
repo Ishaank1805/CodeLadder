@@ -72,6 +72,18 @@ tiers:
     extra_params: {reasoning_effort: low}
     enabled: true
 
+  # The same model at medium reasoning effort (BigCodeBench subset only): does more reasoning
+  # help where the low-effort API model is no stronger than Qwen 32B?
+  - name: api_med
+    model: openai/gpt-oss-120b
+    base_url: https://api.groq.com/openai/v1
+    api_key_env: GROQ_API_KEY_*
+    params_b: 120
+    max_concurrency: 4
+    requests_per_minute: 25
+    extra_params: {reasoning_effort: medium}
+    enabled: true
+
   # Other free providers that work the same way:
   # Groq:      base_url https://api.groq.com/openai/v1                        key GROQ_API_KEY
   # Gemini:    base_url https://generativelanguage.googleapis.com/v1beta/openai/  key GEMINI_API_KEY
