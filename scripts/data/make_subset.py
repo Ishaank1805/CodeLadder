@@ -1,7 +1,7 @@
 """A fixed, stratified random subset of a benchmark (for tiers that cannot afford all tasks,
 such as the quota-limited free API tier). Strata: difficulty x problem format.
 
-    python scripts/make_subset.py --benchmark livecodebench --n 400 --out data/lcb/subset_api400.json
+    python scripts/data/make_subset.py --benchmark livecodebench --n 400 --out data/lcb/subset_api400.json
 """
 
 from __future__ import annotations
@@ -13,7 +13,7 @@ import sys
 from collections import defaultdict
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
 
 from codeladder.tasks import load_tasks  # noqa: E402

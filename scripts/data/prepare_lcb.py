@@ -8,7 +8,7 @@ decompresses the private tests, and writes:
 
 Run once (on the cluster login node, ~4.5 GB download at ~10 MB/s):
 
-    python scripts/prepare_lcb.py
+    python scripts/data/prepare_lcb.py
 """
 
 from __future__ import annotations
@@ -37,7 +37,7 @@ def private_tests(row: dict) -> list[dict]:
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--root", default=str(Path(__file__).resolve().parents[1] / "data" / "lcb"))
+    ap.add_argument("--root", default=str(Path(__file__).resolve().parents[2] / "data" / "lcb"))
     args = ap.parse_args()
     root = Path(args.root)
     (root / "tasks").mkdir(parents=True, exist_ok=True)

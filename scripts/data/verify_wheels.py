@@ -1,6 +1,6 @@
 """Check every downloaded distribution against the SHA-256 that pypi.org publishes for it.
 
-    python scripts/verify_wheels.py <wheel dir>
+    python scripts/data/verify_wheels.py <wheel dir>
 
 Used when packages come from a PyPI mirror (faster than files.pythonhosted.org from the
 cluster): each file must be byte-identical to the official PyPI release. Exits non-zero on any
