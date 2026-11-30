@@ -50,14 +50,26 @@ def compare(
     ev = cfg["evaluation"]
     rep_a, sa = load_run(run_a, cfg)
     rep_b, sb = load_run(run_b, cfg)
-    if sa["n_tasks"] != sb["n_tasks"]:
+    dropped: list[str] = []
+    if sa["task_ids"] and sb["task_ids"]:
+        if sa["task_ids"] != sb["task_ids"]:
+            # Pair on the tasks both runs replay (e.g. DeepSeek tiers lack a BigCodeBench task
+            # whose prompt does not fit their context), in A's order.
+            pos_b = {t: i for i, t in enumerate(sb["task_ids"])}
+            common = [t for t in sa["task_ids"] if t in pos_b]
+            if not common:
+                raise ValueError("the runs replay no common task")
+            dropped = sorted(set(sa["task_ids"]).symmetric_difference(pos_b))
+            pos_a = {t: i for i, t in enumerate(sa["task_ids"])}
+            rep_a = rep_a.take(np.array([pos_a[t] for t in common]))
+            rep_b = rep_b.take(np.array([pos_b[t] for t in common]))
+    elif sa["n_tasks"] != sb["n_tasks"]:
         raise ValueError(f"different task sets: {sa['n_tasks']} against {sb['n_tasks']}")
-    if sa["task_ids"] and sb["task_ids"] and sa["task_ids"] != sb["task_ids"]:
-        raise ValueError("the runs replay different tasks or a different task order")
-    n = sa["n_tasks"]
+    n = rep_a.loss.shape[1]
     rng = np.random.default_rng(seed)
     out: dict[str, Any] = {"a": sa["name"], "b": sb["name"], "n_tasks": n, "n_boot": n_boot,
-                           "n_splits": n_splits, "alphas": []}  # fmt: skip
+                           "n_splits": n_splits, "dropped_tasks": dropped,
+                           "alphas": []}  # fmt: skip
 
     def summary(rep: Replay, setup: dict[str, Any], a: float, s: int) -> dict[str, Any]:
         return run_splits(
