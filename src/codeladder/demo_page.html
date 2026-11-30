@@ -3,313 +3,438 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>CodeLadder demo</title>
+<title>CodeLadder</title>
 <style>
 :root {
-  --bg: #f6f7f9; --panel: #ffffff; --ink: #1d2330; --ink2: #545d6e; --muted: #8a92a3;
-  --line: #e2e5eb; --accent: #2a6fdb; --accent-soft: #e6eefc;
-  --ok: #1f8a4c; --ok-soft: #e3f4ea; --bad: #c2412d; --bad-soft: #fbe9e6;
-  --warn: #a86b00; --warn-soft: #fbf1dc; --code-bg: #f3f4f7;
-  --radius: 10px; --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --bg: #f3f5f9; --panel: #ffffff; --ink: #1a2030; --ink2: #566074; --muted: #8b94a6;
+  --line: #e3e7ee; --line2: #eef1f6; --accent: #3866e8; --accent-ink: #ffffff; --accent-soft: #e8eefd;
+  --ok: #17874a; --ok-soft: #e1f4e9; --bad: #c63f2b; --bad-soft: #fbe8e4;
+  --warn: #a56a00; --warn-soft: #fbf0d9; --code-bg: #f1f3f8;
+  --shadow: 0 1px 2px rgba(20, 30, 60, .05), 0 4px 14px rgba(20, 30, 60, .05);
+  --radius: 12px; --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #12151b; --panel: #1a1e26; --ink: #e7eaf0; --ink2: #b3bac7; --muted: #7f8899;
-    --line: #2b313d; --accent: #6a9df0; --accent-soft: #1f2b40;
-    --ok: #4cc283; --ok-soft: #173025; --bad: #f07a65; --bad-soft: #3a1f1a;
-    --warn: #e0a83a; --warn-soft: #3a2e14; --code-bg: #141821;
+    --bg: #0e1117; --panel: #171b24; --ink: #e8ebf2; --ink2: #b0b8c8; --muted: #7b8497;
+    --line: #272d3a; --line2: #1f2430; --accent: #6f98f5; --accent-ink: #0e1117; --accent-soft: #1d2842;
+    --ok: #4cc283; --ok-soft: #14291f; --bad: #f27b66; --bad-soft: #35201b;
+    --warn: #e2aa3d; --warn-soft: #352a12; --code-bg: #12161e;
+    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 4px 14px rgba(0,0,0,.25);
   }
 }
 :root[data-theme="dark"] {
-  --bg: #12151b; --panel: #1a1e26; --ink: #e7eaf0; --ink2: #b3bac7; --muted: #7f8899;
-  --line: #2b313d; --accent: #6a9df0; --accent-soft: #1f2b40;
-  --ok: #4cc283; --ok-soft: #173025; --bad: #f07a65; --bad-soft: #3a1f1a;
-  --warn: #e0a83a; --warn-soft: #3a2e14; --code-bg: #141821;
+  --bg: #0e1117; --panel: #171b24; --ink: #e8ebf2; --ink2: #b0b8c8; --muted: #7b8497;
+  --line: #272d3a; --line2: #1f2430; --accent: #6f98f5; --accent-ink: #0e1117; --accent-soft: #1d2842;
+  --ok: #4cc283; --ok-soft: #14291f; --bad: #f27b66; --bad-soft: #35201b;
+  --warn: #e2aa3d; --warn-soft: #352a12; --code-bg: #12161e;
+  --shadow: 0 1px 2px rgba(0,0,0,.3), 0 4px 14px rgba(0,0,0,.25);
 }
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--bg); color: var(--ink);
-  font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-header { padding: 16px 24px; border-bottom: 1px solid var(--line); background: var(--panel);
-  display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
-header h1 { margin: 0; font-size: 20px; letter-spacing: .2px; }
-header p { margin: 0; color: var(--ink2); flex: 1; }
-header .keys { font-size: 12px; color: var(--muted); }
+[hidden] { display: none !important; }
+html, body { height: 100%; }
+body { margin: 0; background: var(--bg); color: var(--ink); overflow: hidden;
+  font: 14.5px/1.5 Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-font-smoothing: antialiased; }
+* { scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+::-webkit-scrollbar { width: 8px; height: 8px; } ::-webkit-scrollbar-thumb { background: var(--line); border-radius: 8px; }
+button, select, input, textarea { font: inherit; color: var(--ink); }
+button { cursor: pointer; }
 kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); border-bottom-width: 2px;
-  border-radius: 4px; padding: 0 4px; background: var(--bg); }
-.theme { background: none; border: 1px solid var(--line); border-radius: 6px; padding: 3px 9px; cursor: pointer; color: var(--ink2); }
-.layout { display: grid; grid-template-columns: 380px 1fr; gap: 18px; padding: 18px 24px;
-  max-width: 1500px; margin: 0 auto; }
-@media (max-width: 960px) { .layout { grid-template-columns: 1fr; padding: 14px 16px; } }
-.card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; }
-aside .card + .card, .stage > * + * { margin-top: 14px; }
-h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); margin: 0 0 10px; font-weight: 600; }
-select, input, textarea, button { font: inherit; color: var(--ink); }
-select, input[type=search], input[type=text], textarea { width: 100%; padding: 7px 10px;
-  border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
-textarea { font-family: var(--mono); font-size: 13px; min-height: 90px; resize: vertical; }
-label, .lbl { display: block; font-size: 13px; color: var(--ink2); margin: 10px 0 4px; }
-.hint { font-size: 12px; color: var(--muted); margin-top: 4px; }
-.tabs { display: flex; gap: 6px; margin-bottom: 10px; }
-.tab { flex: 1; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px;
-  background: var(--bg); cursor: pointer; text-align: center; color: var(--ink2); }
-.tab[aria-selected=true] { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); font-weight: 600; }
-.seg { display: flex; gap: 4px; flex-wrap: wrap; }
-.seg button { flex: 1 1 auto; padding: 5px 8px; border: 1px solid var(--line); border-radius: 7px;
-  background: var(--bg); cursor: pointer; color: var(--ink2); font-size: 13px; }
-.seg button[aria-pressed=true] { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); font-weight: 600; }
+  border-radius: 4px; padding: 0 5px; background: var(--panel); color: var(--ink2); }
+
+/* ---------------------------------------------------------------- shell */
+.app { height: 100vh; display: flex; flex-direction: column; }
+header { flex: none; height: 56px; padding: 0 20px; display: flex; align-items: center; gap: 14px;
+  background: var(--panel); border-bottom: 1px solid var(--line); }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 17px; letter-spacing: .1px; }
+.brand svg { width: 26px; height: 26px; }
+.tagline { color: var(--muted); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.spacer { flex: 1; }
+.status { display: inline-flex; align-items: center; gap: 8px; padding: 5px 12px; border-radius: 999px; font-size: 13px;
+  background: var(--ok-soft); color: var(--ok); font-weight: 600; white-space: nowrap; }
+.status::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.status.idle { background: var(--code-bg); color: var(--muted); }
+.status.warn { background: var(--warn-soft); color: var(--warn); }
+.iconbtn { width: 34px; height: 34px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 9px;
+  background: var(--panel); color: var(--ink2); font-size: 15px; }
+.iconbtn:hover { background: var(--accent-soft); color: var(--accent); }
+.layout { flex: 1; min-height: 0; display: grid; grid-template-columns: 370px minmax(0, 1fr); }
+aside.setup { overflow: auto; padding: 18px 18px 28px; border-right: 1px solid var(--line); background: var(--panel); }
+.stage { min-width: 0; min-height: 0; display: flex; flex-direction: column; padding: 16px 22px 18px; gap: 14px; }
+
+/* ---------------------------------------------------------------- setup */
+.sec { margin-bottom: 22px; }
+.sec h2 { display: flex; align-items: center; gap: 8px; font-size: 12px; text-transform: uppercase; letter-spacing: .7px;
+  color: var(--muted); margin: 0 0 10px; font-weight: 700; }
+.sec h2 .n { width: 20px; height: 20px; border-radius: 50%; background: var(--accent-soft); color: var(--accent);
+  display: inline-grid; place-items: center; font-size: 11px; letter-spacing: 0; }
+.lbl { display: block; font-size: 12.5px; color: var(--ink2); margin: 12px 0 5px; font-weight: 500; }
+.hint { font-size: 12px; color: var(--muted); margin-top: 5px; }
+select, input[type=search], input[type=text], textarea { width: 100%; padding: 8px 10px; border: 1px solid var(--line);
+  border-radius: 9px; background: var(--bg); outline: none; }
+select:focus, input:focus, textarea:focus, button:focus-visible { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); outline: none; }
+textarea { font-family: var(--mono); font-size: 12.5px; min-height: 84px; resize: vertical; }
+.seg { display: flex; gap: 3px; padding: 3px; background: var(--code-bg); border-radius: 10px; flex-wrap: wrap; }
+.seg button { flex: 1 1 auto; padding: 6px 10px; border: 0; border-radius: 8px; background: transparent; color: var(--ink2); font-size: 13px; font-weight: 500; }
+.seg button:hover:not(:disabled) { color: var(--ink); }
+.seg button[aria-pressed=true], .seg button[aria-selected=true] { background: var(--panel); color: var(--accent); font-weight: 600; box-shadow: var(--shadow); }
 .seg button:disabled { opacity: .4; cursor: default; }
-.alpha { display: flex; align-items: center; gap: 10px; }
-.alpha input { flex: 1; accent-color: var(--accent); }
-.alpha output { font-family: var(--mono); font-weight: 700; min-width: 44px; text-align: right; }
-.tasklist { list-style: none; margin: 8px 0 0; padding: 0; max-height: 220px; overflow: auto;
-  border: 1px solid var(--line); border-radius: 8px; }
-.tasklist li { padding: 6px 10px; border-bottom: 1px solid var(--line); cursor: pointer;
-  display: flex; justify-content: space-between; gap: 8px; font-size: 14px; }
+.seg.stack { flex-direction: column; }
+.combo { position: relative; margin-top: 6px; }
+.combo > button { width: 100%; text-align: left; padding: 8px 30px 8px 10px; border: 1px solid var(--line); border-radius: 9px;
+  background: var(--bg); line-height: 1.4; position: relative; overflow-wrap: anywhere; }
+.combo > button::after { content: "\25BE"; position: absolute; right: 11px; top: 50%; transform: translateY(-50%); color: var(--muted); }
+.combo ul { position: absolute; z-index: 20; left: 0; right: 0; top: calc(100% + 4px); margin: 0; padding: 4px; list-style: none; max-height: 280px;
+  overflow: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 8px 28px rgba(0, 0, 0, .22); }
+.combo li { padding: 7px 10px; border-radius: 7px; cursor: pointer; line-height: 1.4; overflow-wrap: anywhere; }
+.combo li:hover { background: var(--accent-soft); }
+.combo li[aria-selected=true] { color: var(--accent); font-weight: 600; background: var(--accent-soft); }
+.alpha { display: flex; align-items: center; gap: 12px; }
+.alpha input { flex: 1; accent-color: var(--accent); height: 22px; }
+.alpha output { font-family: var(--mono); font-weight: 700; font-size: 18px; min-width: 52px; text-align: right; }
+.alpha-scale { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); margin: -2px 52px 0 0; }
+details.adv { margin-top: 14px; border: 1px solid var(--line); border-radius: 10px; padding: 0 12px; }
+details.adv summary { padding: 9px 0; cursor: pointer; font-size: 13px; color: var(--ink2); font-weight: 600; list-style: none; display: flex; justify-content: space-between; }
+details.adv summary::after { content: "+"; color: var(--muted); }
+details.adv[open] summary::after { content: "\2212"; }
+details.adv[open] { padding-bottom: 12px; }
+.cert { margin-top: 14px; border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; background: var(--bg); }
+.cert .head { display: flex; align-items: center; justify-content: space-between; font-size: 12px; font-weight: 700;
+  text-transform: uppercase; letter-spacing: .6px; color: var(--ok); margin-bottom: 6px; }
+.cert .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.tile { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; }
+.tile .v { font-size: 19px; font-weight: 700; line-height: 1.2; } .tile .l { font-size: 11.5px; color: var(--muted); }
+.cert .says { font-size: 13.5px; color: var(--ink); }
+.cert .says { margin-bottom: 10px; }
+details.more { margin-top: 10px; }
+details.more summary { cursor: pointer; font-size: 12.5px; color: var(--ink2); font-weight: 600; list-style: none; }
+details.more summary::after { content: " +"; color: var(--muted); }
+details.more[open] summary::after { content: " \2212"; }
+.cert .vs { margin-top: 10px; font-size: 13px; color: var(--ink2); padding: 8px 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+.cert .vs b { color: var(--ok); }
+.cert .vs b.up { color: var(--warn); }
+.cert .fine { font-size: 12px; color: var(--muted); margin-top: 10px; }
+.cert .rungs { font-size: 12.5px; color: var(--ink2); margin-top: 10px; line-height: 1.5; }
+.cert .rungs .off { color: var(--muted); }
+.cert .says b { color: var(--ink); }
+.cert .tested { margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--line); font-size: 12.5px; color: var(--ink2); }
+.cert.stale .tiles, .cert.stale .says { opacity: .45; }
+.tasklist { list-style: none; margin: 8px 0 0; padding: 0; height: 196px; overflow: auto; border: 1px solid var(--line); border-radius: 10px; }
+.tasklist li { padding: 6px 10px; border-bottom: 1px solid var(--line2); cursor: pointer; display: flex; justify-content: space-between; gap: 8px; font-size: 13.5px; }
 .tasklist li:last-child { border-bottom: 0; }
 .tasklist li:hover { background: var(--accent-soft); }
 .tasklist li[aria-selected=true] { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
-.tasklist li.noreplay { color: var(--muted); }
-.badge { font-size: 11px; padding: 2px 7px; border-radius: 999px; background: var(--code-bg); color: var(--ink2); white-space: nowrap; }
-.badge.hard { background: var(--bad-soft); color: var(--bad); }
-.badge.medium { background: var(--warn-soft); color: var(--warn); }
-.badge.easy { background: var(--ok-soft); color: var(--ok); }
-.row { display: flex; gap: 10px; align-items: end; flex-wrap: wrap; }
-.row > * { flex: 1; }
-.radio { display: flex; gap: 6px; }
-.radio label { margin: 0; flex: 1; border: 1px solid var(--line); border-radius: 8px; padding: 6px; text-align: center; cursor: pointer; color: var(--ink2); }
-.radio input { display: none; }
-.radio label:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); font-weight: 600; }
-.radio label:has(input:disabled) { opacity: .45; cursor: not-allowed; }
-button.run { width: 100%; margin-top: 12px; padding: 10px; border: 0; border-radius: 8px;
-  background: var(--accent); color: #fff; font-weight: 600; cursor: pointer; font-size: 15px; }
-button.run.secondary { background: var(--accent-soft); color: var(--accent); border: 1px solid var(--accent); }
-button.run:disabled { opacity: .55; cursor: default; }
-button.small { padding: 5px 10px; border: 1px solid var(--line); border-radius: 7px; background: var(--bg); cursor: pointer; color: var(--ink2); font-size: 13px; }
-button.small:disabled { opacity: .45; cursor: default; }
-.player { display: flex; gap: 6px; margin-top: 8px; }
-.player button { flex: 1; }
-.policy-meta { font-size: 13px; color: var(--ink2); margin-top: 10px; }
-.policy-meta b { color: var(--ink); }
-.policy-meta .tested { margin-top: 6px; padding-top: 6px; border-top: 1px dashed var(--line); }
-.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; align-items: center; }
-.tierchip { font-size: 12px; padding: 3px 8px; border-radius: 6px; border: 1px solid var(--line); background: var(--bg); }
-.tierchip.off { opacity: .45; text-decoration: line-through; }
-.arrow { color: var(--muted); font-size: 12px; }
-.live-note { font-size: 12px; color: var(--muted); margin-top: 6px; }
+.tasklist li.noreplay { color: var(--muted); cursor: default; }
+.badge { font-size: 11px; padding: 1px 8px; border-radius: 999px; background: var(--code-bg); color: var(--ink2); white-space: nowrap; }
+.badge.hard { background: var(--bad-soft); color: var(--bad); } .badge.medium { background: var(--warn-soft); color: var(--warn); }
+.badge.easy, .badge.standard { background: var(--ok-soft); color: var(--ok); }
+.row { display: flex; gap: 8px; align-items: center; } .row > * { min-width: 0; }
+.live-note { font-size: 12px; color: var(--muted); }
 .live-note .bad { color: var(--bad); }
-pre { margin: 0; white-space: pre-wrap; word-break: break-word; font-family: var(--mono);
-  font-size: 12.5px; background: var(--code-bg); border-radius: 8px; padding: 10px 12px; max-height: 260px; overflow: auto; }
-.problem h3 { margin: 0 0 8px; font-size: 16px; }
-.lane { display: grid; grid-template-columns: 170px 1fr; gap: 12px; padding: 10px 0; border-bottom: 1px dashed var(--line); align-items: start; }
+
+/* ---------------------------------------------------------------- stage */
+.stagehead { flex: none; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.stagehead .seg { min-width: 280px; }
+.keys { margin-left: auto; font-size: 12px; color: var(--muted); display: flex; gap: 10px; flex-wrap: wrap; }
+.view { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 12px; overflow: auto; }
+.view[hidden] { display: none; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
+.problem { flex: none; padding: 12px 16px; }
+.problem .top { display: flex; align-items: center; gap: 10px; }
+.problem h3 { margin: 0; font-size: 15px; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+pre { margin: 0; white-space: pre-wrap; word-break: break-word; font-family: var(--mono); font-size: 12.5px; background: var(--code-bg);
+  border-radius: 9px; padding: 10px 12px; max-height: 230px; overflow: auto; }
+.problem pre { display: none; margin-top: 8px; max-height: 300px; }
+.problem.open pre { display: block; }
+.problem pre.empty { display: block; background: none; padding: 4px 0 0; color: var(--muted); font-family: inherit; font-size: 13.5px; }
+.toolbar { flex: none; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+button.run { display: inline-flex; align-items: center; gap: 8px; padding: 9px 20px; border: 0; border-radius: 10px; background: var(--accent);
+  color: var(--accent-ink); font-weight: 700; font-size: 14.5px; box-shadow: 0 2px 8px rgba(56, 102, 232, .28); }
+button.run:hover:not(:disabled) { filter: brightness(1.07); }
+button.run:disabled { opacity: .5; cursor: default; box-shadow: none; }
+button.small { padding: 7px 12px; border: 1px solid var(--line); border-radius: 9px; background: var(--panel); color: var(--ink2); font-size: 13px; font-weight: 500; }
+button.small:hover:not(:disabled) { background: var(--accent-soft); color: var(--accent); }
+button.small:disabled { opacity: .4; cursor: default; }
+.toolbar .grow { flex: 1; }
+.toolbar .seg { background: var(--code-bg); }
+.toolbar .tag { font-size: 12px; color: var(--muted); }
+.panels { flex: 1 0 300px; min-height: 300px; display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 12px; }
+.panel { min-height: 0; display: flex; flex-direction: column; padding: 0; overflow: hidden; }
+.panel > h2 { flex: none; margin: 0; padding: 12px 16px 8px; font-size: 12px; text-transform: uppercase; letter-spacing: .7px; color: var(--muted); font-weight: 700; display: flex; justify-content: space-between; }
+.panel .scroll { flex: 1; min-height: 0; overflow: auto; padding: 0 16px 14px; }
+.empty { color: var(--muted); font-size: 14px; }
+.hero { height: 100%; display: flex; flex-direction: column; padding: 14px 0 6px; color: var(--ink2); }
+.hero > b { color: var(--ink); font-size: 16px; margin-bottom: 4px; }
+.hero > span { font-size: 13px; color: var(--muted); }
+.hero .steps { flex: 1; min-height: 0; display: grid; grid-auto-rows: minmax(0, 1fr); gap: 10px; margin-top: 14px; }
+.hero .steps div { display: flex; gap: 14px; align-items: center; font-size: 14.5px; line-height: 1.4; padding: 6px 14px; min-height: 0; overflow: hidden;
+  border: 1px solid var(--line2); border-radius: 12px; background: var(--bg); }
+.hero .steps i { flex: none; width: 30px; height: 30px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); font-style: normal;
+  font-weight: 700; font-size: 14px; display: grid; place-items: center; }
+#ladderScroll { container-type: size; }
+@container (max-height: 330px) {
+  .hero { padding-top: 4px; } .hero > span { display: none; } .hero > b { font-size: 14.5px; margin-bottom: 0; }
+  .hero .steps { gap: 6px; margin-top: 8px; } .hero .steps div { font-size: 13px; gap: 10px; padding: 4px 10px; }
+  .hero .steps i { width: 24px; height: 24px; font-size: 12px; }
+}
+@container (max-width: 420px) { .hero .steps div { font-size: 13px; } }
+.lane { display: grid; grid-template-columns: 124px 1fr; gap: 12px; padding: 12px 0; border-bottom: 1px dashed var(--line); align-items: start; }
 .lane:last-child { border-bottom: 0; }
-.lane.skipped { opacity: .4; }
+.lane.skipped { opacity: .45; padding: 7px 0; grid-template-columns: 1fr; }
+.lane.skipped .cands { display: none; } .lane.skipped .lane-sub { display: inline; margin-left: 8px; }
 .lane.active .lane-name { color: var(--accent); }
-.lane-name { font-weight: 600; }
-.lane-sub { font-size: 12px; color: var(--muted); }
+.lane-name { font-weight: 700; font-size: 13.5px; } .lane-sub { font-size: 12px; color: var(--muted); }
+.lane-status { display: inline-block; font-size: 11.5px; margin-top: 6px; padding: 1px 9px; border-radius: 999px; background: var(--code-bg); color: var(--ink2); font-weight: 600; }
+.lane-status:empty { display: none; }
+.lane-status.acc { background: var(--ok-soft); color: var(--ok); }
 .cands { display: flex; flex-wrap: wrap; gap: 8px; min-height: 34px; }
-.cand { width: 92px; border: 1px solid var(--line); border-radius: 8px; padding: 6px 7px; background: var(--bg);
-  cursor: pointer; font-size: 12px; position: relative; animation: pop .25s ease-out; }
+.cand { width: 128px; border: 1px solid var(--line); border-radius: 9px; padding: 6px 8px; background: var(--bg); cursor: pointer; font-size: 12px; animation: pop .25s ease-out; }
+.cand:hover { border-color: var(--accent); }
 @keyframes pop { from { transform: scale(.85); opacity: 0; } to { transform: none; opacity: 1; } }
-.cand .k { color: var(--ink2); }
+.cand .ct { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; }
+.cand .sc { font-family: var(--mono); font-weight: 700; font-size: 13px; color: var(--ink2); }
+.cand.best .sc, .cand.accepted .sc { color: var(--ink); }
+.cand .ct b { white-space: nowrap; }
+.cand .mk { font-weight: 800; } .cand .mk.okk { color: var(--ok); } .cand .mk.bad { color: var(--bad); }
 .cand.fail { border-color: var(--bad); background: var(--bad-soft); }
 .cand.best { outline: 2px solid var(--warn); }
 .cand.accepted { outline: 3px solid var(--ok); background: var(--ok-soft); }
-.bar { height: 6px; background: var(--line); border-radius: 3px; margin-top: 5px; position: relative; overflow: visible; }
+.bar { height: 6px; background: var(--line); border-radius: 3px; margin-top: 6px; position: relative; }
 .bar > i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--accent); border-radius: 3px; transition: width .25s; }
 .bar > b { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--ink); }
-.lane-status { font-size: 12px; margin-top: 4px; color: var(--ink2); }
-.narr { list-style: none; margin: 0; padding: 0; max-height: 260px; overflow: auto; font-size: 14px; }
-.narr li { padding: 5px 0; border-bottom: 1px solid var(--line); }
+.legend { flex: none; font-size: 11.5px; color: var(--muted); display: flex; gap: 12px; flex-wrap: wrap; padding: 8px 16px 12px; border-top: 1px solid var(--line2); }
+.legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; border: 1px solid var(--line); }
+.legend .lf::before { background: var(--bad-soft); border-color: var(--bad); } .legend .lb::before { outline: 2px solid var(--warn); }
+.legend .la::before { background: var(--ok-soft); border-color: var(--ok); } .legend .lt::before { width: 2px; height: 11px; border-radius: 0; background: var(--ink); border: 0; margin-right: 6px; vertical-align: -2px; }
+.legend .lc::before { background: var(--ok); border-color: var(--ok); }
+.legend .lw::before { background: var(--bad); border-color: var(--bad); } .legend .lab::before { background: var(--warn); border-color: var(--warn); }
+.narr { list-style: none; margin: 0; padding: 0; font-size: 13.5px; }
+.narr li { padding: 7px 0; border-bottom: 1px solid var(--line2); display: flex; gap: 10px; }
+.narr li > span:last-child { min-width: 0; overflow-wrap: anywhere; }
+#narrScroll, #ladderScroll { overflow-x: hidden; }
 .narr li:last-child { border-bottom: 0; }
-.narr .t { color: var(--muted); font-size: 12px; margin-right: 6px; font-family: var(--mono); }
-.verdict { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; }
-.verdict .big { font-size: 22px; font-weight: 700; }
-.verdict .big.ok { color: var(--ok); } .verdict .big.abs { color: var(--warn); }
-.stats { display: flex; gap: 10px; flex-wrap: wrap; }
-.stat { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; min-width: 112px; }
-.stat .v { font-size: 18px; font-weight: 700; } .stat .l { font-size: 12px; color: var(--muted); }
+.narr .t { color: var(--muted); font-size: 11.5px; font-family: var(--mono); flex: none; padding-top: 2px; }
+.result { flex: none; padding: 12px 16px; }
+.result[hidden] { display: none; }
+.verdict { display: flex; gap: 18px; flex-wrap: wrap; align-items: center; }
+.verdict .big { font-size: 18px; font-weight: 800; } .verdict .big.ok { color: var(--ok); } .verdict .big.abs { color: var(--warn); }
+.stats { display: flex; gap: 8px; flex-wrap: wrap; }
+.stat { background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 5px 12px; min-width: 96px; }
+.stat .v { font-size: 16px; font-weight: 700; } .stat .l { font-size: 11.5px; color: var(--muted); }
 .stat.good .v { color: var(--ok); } .stat.bad .v { color: var(--bad); } .stat.warn .v { color: var(--warn); }
-.pill { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+.pill { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; }
 .pill.ok { background: var(--ok-soft); color: var(--ok); } .pill.bad { background: var(--bad-soft); color: var(--bad); }
 .pill.na { background: var(--code-bg); color: var(--ink2); } .pill.abs { background: var(--warn-soft); color: var(--warn); }
-.guarantee { margin-top: 12px; padding: 10px 12px; border-left: 3px solid var(--accent); background: var(--accent-soft); border-radius: 6px; font-size: 14px; }
-.progress { height: 8px; background: var(--line); border-radius: 4px; overflow: hidden; margin: 4px 0 12px; }
+.guarantee { margin-top: 8px; padding: 7px 12px; border-left: 3px solid var(--accent); background: var(--accent-soft); border-radius: 6px; font-size: 13px; }
+.result details { margin-top: 10px; } .result summary { cursor: pointer; font-size: 13px; color: var(--ink2); font-weight: 600; }
+.result pre { margin-top: 8px; max-height: 200px; }
+
+/* many problems */
+#viewMany { overflow: auto; }
+.progress { height: 6px; background: var(--line); border-radius: 4px; overflow: hidden; }
 .progress > i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .15s; }
-.charts { display: grid; grid-template-columns: 1.3fr 1fr; gap: 14px; margin-top: 12px; }
-@media (max-width: 760px) { .charts { grid-template-columns: 1fr; } }
-.chart { border: 1px solid var(--line); border-radius: 8px; padding: 10px; background: var(--bg); }
-.chart h4 { margin: 0 0 6px; font-size: 13px; color: var(--ink2); font-weight: 600; }
-.chart svg { width: 100%; height: 150px; display: block; }
-.rungs .rung { display: grid; grid-template-columns: 96px 1fr 44px; gap: 8px; align-items: center; font-size: 12px; margin: 5px 0; }
-.rungs .track { height: 12px; background: var(--line); border-radius: 3px; overflow: hidden; display: flex; }
-.rungs .track i { display: block; height: 100%; }
-.rungs .track i.c { background: var(--ok); } .rungs .track i.w { background: var(--bad); } .rungs .track i.a { background: var(--warn); }
-.btable { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 12px; }
-.btable th { text-align: left; color: var(--muted); font-weight: 600; border-bottom: 1px solid var(--line); padding: 4px 6px; position: sticky; top: 0; background: var(--panel); }
-.btable td { padding: 4px 6px; border-bottom: 1px solid var(--line); }
+.batchbody { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 12px; }
+.charts { display: grid; grid-template-columns: 1.3fr 1fr; gap: 12px; }
+.chart { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; background: var(--bg); }
+.chart h4 { margin: 0 0 6px; font-size: 12.5px; color: var(--ink2); font-weight: 600; }
+.chart svg { width: 100%; height: 140px; display: block; }
+.rungs .rung { display: grid; grid-template-columns: 82px 1fr 34px; gap: 8px; align-items: center; font-size: 12px; margin: 6px 0; }
+.rungs .track { height: 12px; background: var(--line); border-radius: 4px; overflow: hidden; display: flex; }
+.rungs .track i { display: block; height: 100%; } .rungs .track i.c { background: var(--ok); } .rungs .track i.w { background: var(--bad); } .rungs .track i.a { background: var(--warn); }
+.tablewrap { max-height: 300px; overflow: auto; border: 1px solid var(--line); border-radius: 10px; }
+.btable { width: 100%; border-collapse: collapse; font-size: 13px; }
+.btable th { text-align: left; color: var(--muted); font-weight: 600; border-bottom: 1px solid var(--line); padding: 6px 10px; position: sticky; top: 0; background: var(--panel); }
+.btable td { padding: 6px 10px; border-bottom: 1px solid var(--line2); }
 .btable tbody tr { cursor: pointer; } .btable tbody tr:hover { background: var(--accent-soft); }
-.tablewrap { max-height: 260px; overflow: auto; border: 1px solid var(--line); border-radius: 8px; margin-top: 12px; }
-.tablewrap .btable { margin-top: 0; }
-.drawer { position: fixed; right: 0; top: 0; bottom: 0; width: min(560px, 100%); background: var(--panel);
-  border-left: 1px solid var(--line); box-shadow: -8px 0 24px rgba(0,0,0,.15); padding: 18px;
-  transform: translateX(105%); transition: transform .2s ease; overflow: auto; z-index: 10; }
-.drawer.open { transform: none; }
-.drawer pre { max-height: none; }
-.close { float: right; background: none; border: 1px solid var(--line); border-radius: 6px; padding: 4px 10px; cursor: pointer; color: var(--ink2); }
-.empty { color: var(--muted); font-size: 14px; }
+.drawer { position: fixed; right: 0; top: 0; bottom: 0; width: min(580px, 100%); background: var(--panel); border-left: 1px solid var(--line);
+  box-shadow: -10px 0 30px rgba(0, 0, 0, .18); padding: 18px; transform: translateX(105%); transition: transform .2s ease; overflow: auto; z-index: 10; }
+.drawer.open { transform: none; } .drawer pre { max-height: none; }
+.close { float: right; background: none; border: 1px solid var(--line); border-radius: 8px; padding: 4px 12px; color: var(--ink2); }
 .err { color: var(--bad); }
-.legend { font-size: 12px; color: var(--muted); display: flex; gap: 14px; flex-wrap: wrap; margin-top: 8px; }
-.legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; border: 1px solid var(--line); }
-.legend .lf::before { background: var(--bad-soft); border-color: var(--bad); }
-.legend .lb::before { outline: 2px solid var(--warn); }
-.legend .la::before { background: var(--ok-soft); border-color: var(--ok); }
-.legend .lc::before { background: var(--ok); border-color: var(--ok); }
-.legend .lw::before { background: var(--bad); border-color: var(--bad); }
-.legend .lab::before { background: var(--warn); border-color: var(--warn); }
+
+@media (max-width: 1100px) { .layout { grid-template-columns: 330px minmax(0, 1fr); } .tagline { display: none; } }
+@media (max-width: 900px) {
+  body { overflow: auto; } .app { height: auto; } .layout { display: block; }
+  aside.setup { border-right: 0; border-bottom: 1px solid var(--line); } .stage { padding: 14px; }
+  .panels { display: block; } .panel { margin-bottom: 12px; overflow: visible; } .panel .scroll { overflow: visible; } #narrScroll { max-height: 380px; overflow: auto; }
+  .charts { grid-template-columns: 1fr; } .keys { display: none; } .view { overflow: visible; }
+  #ladderScroll { container-type: normal; } .hero { height: auto; } .hero .steps { grid-auto-rows: auto; }
+}
 </style>
 </head>
 <body>
+<div class="app">
 <header>
-  <h1>CodeLadder</h1>
-  <p>Certified code generation: a ladder of open models that answers only when its risk is provably low.</p>
-  <span class="keys"><kbd>R</kbd> run · <kbd>Space</kbd> pause · <kbd>→</kbd> step · <kbd>Esc</kbd> close</span>
-  <button class="theme" id="theme" title="Switch light / dark">◐</button>
+  <div class="brand">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="var(--accent)"/>
+      <path d="M10 6v20M22 6v20M10 11h12M10 16h12M10 21h12" stroke="var(--accent-ink)" stroke-width="2.4" stroke-linecap="round"/></svg>
+    CodeLadder
+  </div>
+  <span class="tagline">Certified code generation: a ladder of open models that answers only when its risk is provably low.</span>
+  <span class="spacer"></span>
+  <span class="status idle" id="status">No policy</span>
+  <button class="iconbtn" id="theme" title="Switch light / dark" aria-label="Switch light or dark theme">◐</button>
 </header>
 <main class="layout">
-  <aside>
-    <div class="card">
-      <h2>1 · Certified policy</h2>
-      <div class="tabs" role="tablist">
-        <button class="tab" role="tab" id="tabBuild" aria-selected="true">Build a ladder</button>
-        <button class="tab" role="tab" id="tabSaved" aria-selected="false">Saved policies</button>
+  <aside class="setup">
+    <section class="sec">
+      <h2><span class="n">1</span> Policy</h2>
+      <div class="seg" role="tablist" style="margin-bottom:4px">
+        <button role="tab" id="tabBuild" aria-selected="true">Build a ladder</button>
+        <button role="tab" id="tabSaved" aria-selected="false">Saved policies</button>
       </div>
       <div id="paneBuild">
         <span class="lbl">Benchmark</span>
         <div class="seg" id="segBench"></div>
         <span class="lbl">Models</span>
         <div class="seg" id="segFamilyModels"></div>
-        <select id="ladderSel" aria-label="Models in the ladder" style="margin-top:6px"></select>
-        <span class="lbl">How thresholds are set</span>
-        <div class="seg" id="segFamily"></div>
-        <div class="hint" id="familyHint"></div>
-        <span class="lbl">Confidence score</span><select id="scoreSel" aria-label="Score"></select>
-        <div id="leanBox"><span class="lbl">Draws on the cheaper rungs before escalating</span><div class="seg" id="segLean"></div></div>
-        <span class="lbl">Risk level α (share of tasks allowed to end with accepted but wrong code)</span>
-        <div class="alpha"><input type="range" id="alpha" min="0.02" max="0.30" step="0.01" value="0.10" aria-label="alpha"><output id="alphaOut">0.10</output></div>
+        <div class="combo" id="ladderCombo"><button type="button" id="ladderBtn" aria-haspopup="listbox" aria-expanded="false"></button><ul id="ladderList" role="listbox" hidden></ul></div>
+        <span class="lbl">Risk level α <span class="hint" style="display:inline">· share of tasks that may end with accepted but wrong code</span></span>
+        <div class="alpha"><input type="range" id="alpha" min="0.02" max="0.30" step="0.01" value="0.20" autocomplete="off" aria-label="alpha"><output id="alphaOut">0.20</output></div>
+        <details class="adv">
+          <summary>Advanced</summary>
+          <span class="lbl">How thresholds are set</span>
+          <div class="seg" id="segFamily"></div>
+          <div class="hint" id="familyHint"></div>
+          <span class="lbl">Confidence score</span><select id="scoreSel" aria-label="Score"></select>
+          <div id="leanBox"><span class="lbl">Draws on the cheaper rungs before escalating</span><div class="seg" id="segLean"></div></div>
+        </details>
       </div>
       <div id="paneSaved" hidden>
-        <select id="policy" aria-label="Saved policy"></select>
+        <select id="policy" aria-label="Saved policy" style="margin-top:10px"></select>
       </div>
-      <div class="chips" id="policyTiers"></div>
+      <div class="cert" id="cert" hidden>
+        <div class="head"><span>Guarantee</span><span id="certAlpha" style="text-transform:none;letter-spacing:0"></span></div>
+        <div class="says" id="certSays"></div>
+        <div class="tiles" id="certTiles"></div>
+        <div class="vs" id="certVs" hidden></div>
+        <details class="more"><summary>Details</summary>
+          <div class="rungs" id="policyTiers"></div>
+          <div class="tested" id="certTested" hidden></div>
+          <div class="fine" id="certFine"></div>
+        </details>
+      </div>
       <div class="policy-meta" id="policyMeta"></div>
-    </div>
-    <div class="card">
-      <h2>2 · Problem</h2>
-      <div class="tabs" role="tablist">
-        <button class="tab" role="tab" id="tabBench" aria-selected="true">Benchmark task</button>
-        <button class="tab" role="tab" id="tabOwn" aria-selected="false">Your own</button>
+    </section>
+    <section class="sec">
+      <h2><span class="n">2</span> Problem</h2>
+      <div class="seg" role="tablist" id="segProblem">
+        <button role="tab" id="tabBench" aria-selected="true">Benchmark task</button>
+        <button role="tab" id="tabOwn" aria-selected="false">Your own</button>
       </div>
       <div id="paneBench">
-        <div class="row">
-          <div><select id="bench" aria-label="Benchmark"></select></div>
-          <div><select id="diff" aria-label="Difficulty"><option value="">any difficulty</option><option>easy</option><option>medium</option><option>hard</option></select></div>
+        <div class="row" style="margin-top:2px">
+          <select id="bench" aria-label="Benchmark" style="flex:1"></select>
+          <select id="diff" aria-label="Difficulty" style="flex:1"></select>
         </div>
         <div class="row" style="margin-top:8px">
-          <div style="flex:3"><input type="search" id="search" placeholder="Search task id (e.g. HumanEval/32)"></div>
-          <div style="flex:1"><button class="small" id="random" style="width:100%" title="Pick a random task">Random</button></div>
+          <input type="search" id="search" placeholder="Search task id, e.g. HumanEval/32" style="flex:1">
+          <button class="small" id="random" title="Pick a random task">Random</button>
         </div>
         <ul class="tasklist" id="tasks"></ul>
       </div>
       <div id="paneOwn" hidden>
-        <label for="ownPrompt">Function signature and docstring</label>
+        <label class="lbl" for="ownPrompt">Function signature and docstring</label>
         <textarea id="ownPrompt">def second_largest(numbers: list[int]) -> int | None:
     """Return the second largest distinct value, or None if there is none."""
 </textarea>
-        <label for="ownEntry">Function name</label>
+        <label class="lbl" for="ownEntry">Function name</label>
         <input type="text" id="ownEntry" value="second_largest">
-        <label for="ownTests">Visible tests (JSON: input arguments, expected output)</label>
+        <label class="lbl" for="ownTests">Visible tests (JSON: input arguments, expected output)</label>
         <textarea id="ownTests">[{"input": [[3, 1, 4, 4]], "output": 3},
  {"input": [[7, 7]], "output": null},
  {"input": [[-2, -5, -1]], "output": -2}]</textarea>
         <p class="hint">Your own problem has no cached candidates, so it runs live against the policy's models.</p>
       </div>
+    </section>
+  </aside>
+
+  <section class="stage">
+    <div class="stagehead">
+      <div class="seg" role="tablist">
+        <button role="tab" id="tabOne" aria-selected="true">One problem</button>
+        <button role="tab" id="tabMany" aria-selected="false">Many problems</button>
+      </div>
+      <span class="keys"><span><kbd>R</kbd> run</span><span><kbd>Space</kbd> pause</span><span><kbd>→</kbd> step</span><span><kbd>Esc</kbd> close</span></span>
     </div>
-    <div class="card">
-      <h2>3 · Run one problem</h2>
-      <div class="radio" role="radiogroup" aria-label="Mode">
-        <label><input type="radio" name="mode" value="replay" checked><span>Replay (cached)</span></label>
-        <label><input type="radio" name="mode" value="live" id="modeLive"><span>Live (models)</span></label>
+
+    <div class="view" id="viewOne">
+      <div class="card problem" id="problemCard">
+        <div class="top"><h3 id="problemTitle">Pick a problem to begin</h3>
+          <button class="small" id="toggleProblem" hidden>Show prompt</button></div>
+        <pre id="problemText" class="empty">Choose a certified policy on the left, then a benchmark task, and press Run.</pre>
       </div>
-      <div class="live-note" id="liveNote"></div>
-      <div class="row" style="margin-top:6px">
-        <div><label for="perm">Sample order</label>
-          <select id="perm"><option>0</option><option>1</option><option>2</option><option>3</option><option>4</option></select></div>
-        <div><label for="speed">Pace</label>
-          <select id="speed"><option value="900">Narrated</option><option value="300" selected>Normal</option><option value="80">Fast</option><option value="0">Instant</option><option value="-1">Step by step</option></select></div>
-      </div>
-      <button class="run" id="run">Run the ladder</button>
-      <div class="player">
+      <div class="toolbar">
+        <button class="run" id="run">▶ Run the ladder</button>
         <button class="small" id="pause" disabled>Pause</button>
         <button class="small" id="step" disabled>Step</button>
-        <button class="small" id="finish" disabled>To the end</button>
+        <button class="small" id="finish" disabled>Skip to end</button>
+        <span class="grow"></span>
+        <span class="live-note" id="liveNote"></span>
+        <div class="seg" id="segMode" title="Replay uses cached candidates; live asks the models"></div>
+        <div class="seg" id="segPace" title="Pace"></div>
+      </div>
+      <div class="card result" id="resultCard" hidden>
+        <div class="verdict" id="verdict"></div>
+        <div class="guarantee" id="guarantee"></div>
+        <details><summary>Accepted code</summary><pre id="finalCode"></pre></details>
+      </div>
+      <div class="panels">
+        <div class="card panel">
+          <h2>The ladder</h2>
+          <div class="scroll" id="ladderScroll"><div id="ladder">
+            <div class="hero"><b>How a run works</b><span>Press Run to watch a ladder answer the chosen problem.</span>
+              <div class="steps">
+                <div><i>1</i><span>The cheapest model writes candidates, each run on the visible tests.</span></div>
+                <div><i>2</i><span>A candidate is accepted only if its score reaches that model's threshold.</span></div>
+                <div><i>3</i><span>If not, the ladder draws again, repairs, or moves up to a larger model.</span></div>
+                <div><i>4</i><span>If no model can vouch for an answer, it abstains rather than risk wrong code.</span></div>
+              </div></div></div></div>
+          <div class="legend"><span class="lf">✗ fails a test</span><span class="lb">best so far</span><span class="la">✓ passes · accepted</span><span class="lt">bar = score, tick = score needed</span></div>
+        </div>
+        <div class="card panel">
+          <h2>What happened</h2>
+          <div class="scroll" id="narrScroll"><ol class="narr" id="narr"></ol><p class="empty" id="narrEmpty">Steps appear here as the ladder runs.</p></div>
+        </div>
       </div>
     </div>
-    <div class="card">
-      <h2>4 · Run many problems</h2>
-      <div class="row">
-        <div><label for="batchN">Problems</label>
-          <select id="batchN"><option value="25">25</option><option value="50" selected>50</option><option value="100">100</option><option value="250">250</option><option value="0">all</option></select></div>
-        <div><label for="batchBench">From</label><select id="batchBench"></select></div>
+
+    <div class="view" id="viewMany" hidden>
+      <div class="toolbar">
+        <button class="run" id="batch">▶ Replay on many problems</button>
+        <span class="tag">Problems</span>
+        <div class="seg" id="segN"></div>
+        <select id="batchBench" aria-label="From" style="width:auto" hidden></select>
+        <span class="grow"></span>
       </div>
-      <button class="run secondary" id="batch">Replay the policy on many problems</button>
-      <p class="hint">Replays cached candidates (no model calls) and counts how often the ladder answers, is right, is wrong, or abstains. A built ladder is certified on these same tasks; the held-out numbers under the policy come from 100 random calibration/test splits.</p>
-    </div>
-  </aside>
-  <section class="stage">
-    <div class="card problem" id="problemCard">
-      <h3 id="problemTitle">Pick a policy and a problem</h3>
-      <pre id="problemText" class="empty">The ladder tries the cheapest model first. A candidate is accepted only if it passes the checks and its score reaches the threshold certified for this rung; otherwise the ladder resamples, repairs, escalates to a larger model, or abstains.</pre>
-    </div>
-    <div class="card" id="batchCard" hidden>
-      <h2 id="batchTitle" style="text-transform:none;letter-spacing:0;font-size:14px;color:var(--ink2)">Many problems</h2>
-      <div class="progress"><i id="bProg"></i></div>
-      <div class="stats" id="bStats"></div>
-      <div class="charts">
-        <div class="chart"><h4>Accepted but wrong, running share (dashed: α)</h4><svg id="riskChart" viewBox="0 0 400 150" preserveAspectRatio="none" role="img" aria-label="running risk"></svg></div>
-        <div class="chart rungs"><h4>Where answers came from</h4><div id="rungBars"></div>
-          <div class="legend"><span class="lc">correct</span><span class="lw">wrong</span><span class="lab">abstained</span></div></div>
+      <div class="card" id="batchCard">
+        <div class="batchbody">
+          <div id="batchTitle" class="empty">Replays cached candidates (no model calls) and counts how often the ladder answers, is right, is wrong, or abstains. A built ladder is certified on these same tasks; the held-out numbers on the left come from 100 random calibration/test splits.</div>
+          <div class="progress" id="bProgWrap" hidden><i id="bProg"></i></div>
+          <div class="stats" id="bStats"></div>
+          <div class="charts" id="bCharts" hidden>
+            <div class="chart"><h4>Accepted but wrong, running share (dashed: α)</h4><svg id="riskChart" viewBox="0 0 400 140" preserveAspectRatio="none" role="img" aria-label="running risk"></svg></div>
+            <div class="chart rungs"><h4>Where answers came from</h4><div id="rungBars"></div>
+              <div class="legend" style="padding:6px 0 0;border:0"><span class="lc">correct</span><span class="lw">wrong</span><span class="lab">abstained</span></div></div>
+          </div>
+          <div class="tablewrap" id="bTable" hidden><table class="btable"><thead><tr><th>Task</th><th>Outcome</th><th>Rung</th><th>Draws</th><th>Cost</th></tr></thead><tbody id="bRows"></tbody></table></div>
+          <p class="hint" id="bHint" hidden>Click a row to replay that problem step by step.</p>
+        </div>
       </div>
-      <div class="tablewrap"><table class="btable"><thead><tr><th>Task</th><th>Outcome</th><th>Rung</th><th>Draws</th><th>Cost</th></tr></thead><tbody id="bRows"></tbody></table></div>
-      <p class="hint">Click a row to replay that problem step by step.</p>
-    </div>
-    <div class="card">
-      <h2>The ladder</h2>
-      <div id="ladder"><p class="empty">No run yet.</p></div>
-      <div class="legend"><span class="lf">fails a visible test</span><span class="lb">best so far</span><span class="la">accepted</span><span>bar: score, tick: certified threshold</span></div>
-    </div>
-    <div class="card">
-      <h2>What happened</h2>
-      <ol class="narr" id="narr"></ol>
-    </div>
-    <div class="card" id="resultCard" hidden>
-      <h2>Result</h2>
-      <div class="verdict" id="verdict"></div>
-      <div class="guarantee" id="guarantee"></div>
-      <details style="margin-top:12px"><summary>Accepted code</summary><pre id="finalCode"></pre></details>
     </div>
   </section>
 </main>
+</div>
 <div class="drawer" id="drawer" role="dialog" aria-label="Candidate">
   <button class="close" id="closeDrawer">Close</button>
   <h3 id="dTitle" style="margin-top:0"></h3>
-  <div id="dMeta" class="policy-meta"></div>
+  <div id="dMeta" class="hint"></div>
   <pre id="dCode" style="margin-top:10px"></pre>
 </div>
 <script>
 const MODELS = { t1: "Qwen 1.5B", t2: "Qwen 7B", t3: "Qwen 14B", t4: "Qwen 32B",
   d1: "DeepSeek 1.3B", d2: "DeepSeek 6.7B", d3: "DeepSeek 33B", api: "gpt-oss 120B" };
 const SHORT = { t1: "Q 1.5B", t2: "Q 7B", t3: "Q 14B", t4: "Q 32B", d1: "DS 1.3B", d2: "DS 6.7B", d3: "DS 33B", api: "120B API" };
-const BENCHES = { "humaneval+mbpp": "HumanEval+ & MBPP+", livecodebench: "LiveCodeBench", bigcodebench: "BigCodeBench" };
+const BENCHES = { livecodebench: "LiveCodeBench", "humaneval+mbpp": "HumanEval+ & MBPP+", bigcodebench: "BigCodeBench" };  // display order
 const FAMILIES = {
   single: ["One model", "A single model with a certified acceptance threshold."],
   singles: ["Pick one model", "Certifies each model alone and picks the cheapest that meets α (calibrated model selection)."],
@@ -319,17 +444,21 @@ const FAMILIES = {
 const SCORES = { agreement_selfconf: "agreement × self-rating", agreement_ptrue: "agreement × P(True)",
   agreement: "agreement only", selfconf: "self-rating only", ptrue: "P(True) only" };
 const GROUPS = [["all", "All"], ["qwen", "Qwen"], ["deepseek", "DeepSeek"], ["mixed", "Mixed"], ["api", "With API"]];
+const PACES = [["900", "Slow"], ["300", "Normal"], ["0", "Instant"]];
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-// "Qwen 1.5B (score ≥ 0.9) → Qwen 32B (score ≥ 0.6)": the rungs a policy uses at its α
 const describe = (tiers, th) => tiers.map((t, k) => th[k] === null ? null : `${MODELS[t] || t} (score ≥ ${th[k]})`).filter(Boolean).join(" → ") || "no rung";
+const level = (d) => d === "full" ? "standard" : d;  // BigCodeBench: hard or standard
+const badge = (d) => d ? `<span class="badge ${esc(level(d))}">${esc(level(d))}</span>` : "";
 const pct = (x) => x == null ? "n/a" : (100 * x).toFixed(1) + "%";
+const pct0 = (x) => x == null ? "n/a" : Math.round(100 * x) + "%";
 const name = (t) => esc(MODELS[t] || t);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 async function getJSON(url) { const r = await fetch(url); return r.json(); }
 
 let catalog = [], saved = [], live = {}, current = null, tasks = [], chosen = null, cands = {}, runState = {};
-const sel = { bench: "humaneval+mbpp", group: "all", tiers: "t1-t2-t3-t4", family: "subsets", score: "agreement_selfconf", lean: true };
+let mode = "replay", pace = 300, runCount = 0, batchN = 50;
+const sel = { bench: "livecodebench", group: "all", tiers: "t1-t2-t3-t4", family: "subsets", score: "agreement_selfconf", lean: true };
 
 // ------------------------------------------------------------------ theme
 (() => { try { const t = localStorage.getItem("cl-theme"); if (t) document.documentElement.dataset.theme = t; } catch {} })();
@@ -349,18 +478,21 @@ function seg(el, options, value, onPick) {
 }
 function matches(r, f = {}) { return Object.entries(f).every(([k, v]) => k === "tiers" ? r.tiers.join("-") === v : r[k] === v); }
 function renderBuilder() {
-  const benches = [...new Set(catalog.map((r) => r.bench))];
+  const order = Object.keys(BENCHES), rank = (b) => order.indexOf(b) < 0 ? order.length : order.indexOf(b);
+  const benches = [...new Set(catalog.map((r) => r.bench))].sort((a, b) => rank(a) - rank(b));
   if (!benches.includes(sel.bench)) sel.bench = benches[0];
   seg($("segBench"), benches.map((b) => [b, BENCHES[b] || b]), sel.bench, (v) => { sel.bench = v; renderBuilder(); });
   const inBench = catalog.filter((r) => r.bench === sel.bench);
-  const groups = GROUPS.map(([g, l]) => [g, l, g === "all" || inBench.some((r) => groupOf(r.tiers) === g)]);
-  if (!groups.find(([g, , ok]) => g === sel.group && ok)) sel.group = "all";
+  const groups = GROUPS.map(([g, l]) => [g, l, g === "all" || inBench.some((r) => groupOf(r.tiers) === g)]).filter(([, , ok]) => ok);
+  if (!groups.find(([g]) => g === sel.group)) sel.group = "all";
   seg($("segFamilyModels"), groups, sel.group, (v) => { sel.group = v; renderBuilder(); });
   const sets = [...new Map(inBench.filter((r) => sel.group === "all" || groupOf(r.tiers) === sel.group)
     .map((r) => [r.tiers.join("-"), r.tiers])).values()]
     .sort((a, b) => b.length - a.length || a.join().localeCompare(b.join()));
   if (!sets.some((t) => t.join("-") === sel.tiers)) sel.tiers = (sets.find((t) => t.join("-") === "t1-t2-t3-t4") || sets[0] || []).join("-");
-  $("ladderSel").innerHTML = sets.map((t) => `<option value="${t.join("-")}" ${t.join("-") === sel.tiers ? "selected" : ""}>${t.map((x) => SHORT[x] || x).join(" → ")}${t.length === 1 ? " alone" : ""}</option>`).join("");
+  const label = (t) => t.map((x) => SHORT[x] || x).join(" → ") + (t.length === 1 ? " alone" : "");
+  $("ladderList").innerHTML = sets.map((t) => `<li role="option" data-v="${t.join("-")}" aria-selected="${t.join("-") === sel.tiers}">${esc(label(t))}</li>`).join("");
+  $("ladderBtn").textContent = label(sets.find((t) => t.join("-") === sel.tiers) || []);
   const forSet = inBench.filter((r) => r.tiers.join("-") === sel.tiers);
   const fams = Object.keys(FAMILIES).filter((f) => forSet.some((r) => r.family === f));
   if (!fams.includes(sel.family)) sel.family = fams.includes("subsets") ? "subsets" : fams[0];
@@ -373,13 +505,23 @@ function renderBuilder() {
   const leans = [...new Set(forFam.filter((r) => r.score === sel.score).map((r) => r.lean))];
   $("leanBox").hidden = !(leans.length > 1 || leans[0]);
   if (!leans.includes(sel.lean)) sel.lean = leans.includes(true);
-  seg($("segLean"), [[true, "1 draw (lean)", leans.includes(true)], [false, "up to 8 (full)", leans.includes(false)]], sel.lean,
+  seg($("segLean"), [[true, "1 draw (lean)", leans.includes(true)], [false, "Up to 8 (full)", leans.includes(false)]], sel.lean,
     (v) => { sel.lean = v === "true"; renderBuilder(); });
   certifySoon();
 }
-$("ladderSel").addEventListener("change", (e) => { sel.tiers = e.target.value; renderBuilder(); });
+const closeLadder = () => { $("ladderList").hidden = true; $("ladderBtn").setAttribute("aria-expanded", "false"); };
+$("ladderBtn").addEventListener("click", () => {
+  const open = $("ladderList").hidden; $("ladderList").hidden = !open; $("ladderBtn").setAttribute("aria-expanded", String(open));
+});
+$("ladderList").addEventListener("click", (e) => { const li = e.target.closest("li[data-v]"); if (li) { sel.tiers = li.dataset.v; closeLadder(); renderBuilder(); } });
+document.addEventListener("click", (e) => { if (!e.target.closest("#ladderCombo")) closeLadder(); });
 $("scoreSel").addEventListener("change", (e) => { sel.score = e.target.value; renderBuilder(); });
-$("alpha").addEventListener("input", (e) => { $("alphaOut").textContent = (+e.target.value).toFixed(2); certifySoon(); });
+$("alpha").addEventListener("input", (e) => {
+  const alpha = (+e.target.value).toFixed(2);
+  // The shown certificate is for the old alpha until the new one arrives: say so at once.
+  $("alphaOut").textContent = alpha; $("cert").classList.add("stale"); $("certAlpha").textContent = "updating…";
+  certifySoon();
+});
 
 let certTimer = null, certSeq = 0;
 function certifySoon() { clearTimeout(certTimer); certTimer = setTimeout(certify, 180); }
@@ -387,33 +529,53 @@ async function certify() {
   const entry = catalog.find((r) => matches(r, { bench: sel.bench, tiers: sel.tiers, family: sel.family, score: sel.score, lean: sel.lean }));
   if (!entry) { setPolicy(null, "No evaluated run for this combination."); return; }
   const alpha = (+$("alpha").value).toFixed(2), seq = ++certSeq;
-  $("policyMeta").innerHTML = `<span class="empty">Certifying at α = ${alpha}…</span>`;
+  $("cert").classList.add("stale"); $("certAlpha").textContent = "updating…";
   const meta = await getJSON(`/api/certify?run=${encodeURIComponent(entry.run)}&alpha=${alpha}`);
   if (seq !== certSeq) return;  // a newer request is on its way
   if (meta.error) { setPolicy(null, `Nothing can be certified at α = ${alpha} with these models: even the most cautious setting is too risky on the calibration tasks. Try a larger α.`, entry); return; }
   setPolicy(meta, null, entry);
 }
-
+const tile = (v, l) => `<div class="tile"><div class="v">${v}</div><div class="l">${l}</div></div>`;
+function setStatus(text, cls = "") { $("status").textContent = text; $("status").className = "status " + cls; }
 function setPolicy(meta, problem, entry) {
+  const prevId = current && current.id;
   current = meta;
+  if (prevId !== (meta && meta.id)) resetRun();  // a run of another policy no longer applies
+  $("cert").classList.remove("stale");
   if (!meta) {
-    $("policyTiers").innerHTML = ""; $("policyMeta").innerHTML = `<span class="err">${problem}</span>`;
-    updateLive(); return;
+    $("cert").hidden = true; $("policyMeta").innerHTML = `<p class="err" style="margin-top:14px">${problem}</p>`;
+    setStatus("Not certified", "warn"); updateLive(); return;
   }
-  $("policyTiers").innerHTML = meta.tiers.map((t, k) => {
-    const th = meta.thresholds[k];
-    return (k ? `<span class="arrow">→</span>` : "") + `<span class="tierchip ${th === null ? "off" : ""}" title="${th === null ? "not used at this α" : "accepts at score ≥ " + th}">${esc(SHORT[t] || t)}${th === null ? "" : ` · ${th}`}</span>`;
-  }).join("");
+  $("policyMeta").innerHTML = ""; $("cert").hidden = false;
+  $("certAlpha").textContent = `risk limit α = ${meta.alpha}`;
   const c = meta.calibration || {};
-  let html = `Certified on <b>${meta.calibration_tasks}</b> tasks: accepted-but-wrong at most <b>${meta.alpha}</b> with probability ${(1 - meta.delta).toFixed(2)}. On those tasks it answers <b>${pct(c.coverage)}</b>, solves <b>${pct(c.solved)}</b>, at a mean cost of <b>${Math.round(c.mean_cost || 0).toLocaleString()}</b>.`;
+  setStatus(`Certified · α ${meta.alpha} · ${meta.calibration_tasks} tasks`);
+  $("certTiles").innerHTML = tile(pct0(c.coverage), "answered") + tile(pct0(c.solved), "solved") + tile(Math.round((c.mean_cost || 0) / 1000).toLocaleString() + "k", "avg cost");
+  $("certSays").innerHTML = `Wrong answers on <b>at most ${pct0(+meta.alpha)}</b> of tasks, with ${pct0(1 - meta.delta)} confidence.`;
+  $("certFine").textContent = `When the ladder cannot vouch for an answer it abstains, so a stricter limit means fewer tasks answered. The figures above are on the ${meta.calibration_tasks.toLocaleString()} tasks it was set on${entry && entry.subset ? " (the subset the API tier was run on)" : ""}.`;
+  const usedT = meta.tiers.map((t, k) => [t, meta.thresholds[k]]).filter(([, th]) => th !== null);
+  const unusedT = meta.tiers.filter((t, k) => meta.thresholds[k] === null);
+  $("policyTiers").innerHTML = `<b>Models used:</b> ` + usedT.map(([t, th]) => `${name(t)} (accepts a candidate scoring at least ${th})`).join(" → ")
+    + (unusedT.length ? `<div class="off">Not needed at this limit: ${unusedT.map(name).join(", ")}.</div>` : "");
   const split = entry && entry.split && entry.split[String(+meta.alpha)];
-  if (split) html += `<div class="tested">Held-out test at α = ${meta.alpha} (${split.splits} random calibration/test splits): solves <b>${pct(split.solved)}</b>, accepted-but-wrong <b>${pct(split.risk)}</b>, above α in <b>${pct(split.violation)}</b> of splits (allowed: ${pct(meta.delta)}).</div>`;
-  else if (entry) html += `<div class="tested hint">Held-out splits were run at α = 0.05, 0.10 and 0.20; move the slider there to see them.</div>`;
-  $("policyMeta").innerHTML = html;
+  const tested = $("certTested");
+  if (split) { tested.hidden = false; tested.innerHTML = `<b>Checked on unseen tasks</b> (${split.splits} random tests): solved ${pct(split.solved)} of tasks, wrong answers on ${pct(split.risk)} (limit ${pct(+meta.alpha)}); stayed within the limit in <b>${pct0(1 - split.violation)}</b> of the tests (the guarantee promises at least ${pct0(1 - meta.delta)}).`; }
+  else if (entry) { tested.hidden = false; tested.innerHTML = `<span class="hint">Unseen-task checks were run at α = 0.05, 0.10 and 0.20; move the slider there to see them.</span>`; }
+  else tested.hidden = true;
+  // The largest model on its own, calibrated at the same risk limit (held-out runs).
+  const top = entry && entry.top && entry.top.split[String(+meta.alpha)];
+  if (split && top && top.cost) {
+    const r = split.cost / top.cost, big = name(entry.top.tier);
+    $("certVs").innerHTML = (r < 1 ? `Cost: <b>${pct0(1 - r)} cheaper</b> than ${big} alone` : `Cost: <b class="up">${r.toFixed(1)}x</b> the cost of ${big} alone`)
+      + `, solving ${pct0(split.solved)} against ${pct0(top.solved)}.`;
+    $("certVs").hidden = false;
+  } else $("certVs").hidden = true;
   const benches = meta.benchmarks && meta.benchmarks.length ? meta.benchmarks : ["humaneval"];
   const prev = $("bench").value;
   $("bench").innerHTML = benches.map((b) => `<option ${b === prev ? "selected" : ""}>${b}</option>`).join("");
+  $("bench").hidden = benches.length < 2;
   $("batchBench").innerHTML = benches.map((b) => `<option value="${b}">${b}</option>`).join("") + (benches.length > 1 ? `<option value="${benches.join(",")}">all of them</option>` : "");
+  $("batchBench").hidden = benches.length < 2;
   updateLive(); loadTasks();
 }
 
@@ -431,66 +593,108 @@ function tabs(pairs, onSwitch) {
 }
 tabs([["tabBuild", "paneBuild"], ["tabSaved", "paneSaved"]], (tab) => tab === "tabSaved" ? setPolicy(saved[+$("policy").value] || null, "No saved policy.") : certify());
 tabs([["tabBench", "paneBench"], ["tabOwn", "paneOwn"]], () => updateLive());
+tabs([["tabOne", "viewOne"], ["tabMany", "viewMany"]]);
 const ownProblem = () => $("tabOwn").getAttribute("aria-selected") === "true";
 
-// ------------------------------------------------------------------ live availability
+// ------------------------------------------------------------------ mode and pace
+function renderMode(liveOk) {
+  const opts = [["replay", "Replay"], ["live", "Live", liveOk]];
+  seg($("segMode"), opts, mode, (v) => { mode = v; renderMode(liveOk); });
+  $("segMode").hidden = !liveOk;
+}
+function setPace(v) { pace = +v; seg($("segPace"), PACES, String(v), setPace); }
+setPace(300);
 function updateLive() {
   const used = current ? current.tiers.filter((t, k) => current.thresholds[k] !== null) : [];
   const missing = used.filter((t) => !(live[t] && live[t].ok));
   const ok = used.length > 0 && missing.length === 0;
-  $("modeLive").disabled = !ok;
-  if (!ok) document.querySelector("input[value=replay]").checked = true;
-  if (ownProblem()) document.querySelector(`input[value=${ok ? "live" : "replay"}]`).checked = true;
-  $("liveNote").innerHTML = ok ? `Live mode can call ${used.map(name).join(", ")}.`
-    : used.length ? `Live mode needs every rung's model: ${missing.map((t) => `${name(t)}: <span class="bad">${esc(live[t] ? live[t].why : "unknown")}</span>`).join("; ")}. `
-      + (missing.some((t) => t !== "api") ? "Local models need a server (scripts/ada/serve_vllm.sbatch on the cluster). " : "")
-      + (missing.includes("api") ? "The API tier needs its keys, which stay on the cluster: run the demo there (see the README)." : "") : "";
+  if (!ok) mode = "replay";
+  if (ownProblem()) mode = ok ? "live" : "replay";
+  // Live runs and your own problems need running models: offer them only where they can work.
+  $("tabOwn").hidden = !ok;
+  $("segProblem").hidden = !ok;  // a single option needs no tab strip
+  if (!ok && ownProblem()) $("tabBench").click();
+  renderMode(ok);
+  $("liveNote").innerHTML = ok ? "" : ownProblem() && used.length
+    ? `Your own problem needs live models: ${missing.map((t) => `${name(t)}: <span class="bad">${esc(live[t] ? live[t].why : "unknown")}</span>`).join("; ")}.`
+    : "";
   $("run").disabled = ownProblem() && !ok;
 }
 
 // ------------------------------------------------------------------ tasks
 async function loadTasks() {
   if (!current) return;
-  tasks = await getJSON(`/api/tasks?benchmark=${$("bench").value}&tiers=${current.tiers.join(",")}`);
-  const diffs = new Set(tasks.map((t) => t.difficulty).filter(Boolean));
-  $("diff").hidden = ![...diffs].some((d) => ["easy", "medium", "hard"].includes(d));
+  tasks = await getJSON(`/api/tasks?benchmark=${$("bench").value}&tiers=${current.tiers.join(",")}${current.run ? "&run=" + encodeURIComponent(current.run) : ""}`);
+  const order = ["easy", "medium", "standard", "hard"];
+  const diffs = [...new Set(tasks.map((t) => t.difficulty && level(t.difficulty)).filter(Boolean))].sort((a, b) => order.indexOf(a) - order.indexOf(b));
+  $("diff").innerHTML = `<option value="">Any difficulty</option>` + diffs.map((d) => `<option>${d}</option>`).join("");
+  $("diff").hidden = diffs.length < 2;
+  // A task picked under another policy or benchmark is not in this list: forget it.
+  if (chosen && !tasks.some((t) => t.id === chosen && t.replay)) clearProblem();
   renderTasks();
 }
 function shownTasks() {
   const q = $("search").value.toLowerCase(), d = $("diff").value;
-  return tasks.filter((t) => t.replay && t.id.toLowerCase().includes(q) && (!d || t.difficulty === d));
+  return tasks.filter((t) => t.replay && t.id.toLowerCase().includes(q) && (!d || level(t.difficulty) === d));
 }
 function renderTasks() {
   const shown = shownTasks().slice(0, 400);
   $("tasks").innerHTML = shown.map((t) =>
-    `<li data-id="${esc(t.id)}" aria-selected="${chosen === t.id}"><span>${esc(t.id)}</span>${t.difficulty && t.difficulty !== "full" ? `<span class="badge ${esc(t.difficulty)}">${esc(t.difficulty)}</span>` : ""}</li>`).join("")
+    `<li data-id="${esc(t.id)}" aria-selected="${chosen === t.id}"><span>${esc(t.id)}</span>${badge(t.difficulty)}</li>`).join("")
     || `<li class="noreplay">No cached tasks match.</li>`;
 }
+const EMPTY_PROBLEM = [$("problemTitle").textContent, $("problemText").textContent];
+function clearProblem() {
+  chosen = null; resetRun();
+  $("problemTitle").textContent = EMPTY_PROBLEM[0]; $("problemText").textContent = EMPTY_PROBLEM[1];
+  $("problemText").classList.add("empty"); $("problemCard").classList.remove("open"); $("toggleProblem").hidden = true;
+}
+function showProblem(title, text) {
+  const same = $("problemTitle").textContent === title;   // the run's own "problem" event repeats the title: keep the prompt as the reader left it
+  $("problemTitle").textContent = title; $("problemText").textContent = text; $("problemText").classList.remove("empty");
+  if (!same) { $("problemCard").classList.remove("open"); $("toggleProblem").textContent = "Show prompt"; }
+  $("toggleProblem").hidden = false;
+}
+$("toggleProblem").addEventListener("click", () => {
+  const open = $("problemCard").classList.toggle("open"); $("toggleProblem").textContent = open ? "Hide prompt" : "Show prompt";
+});
 async function choose(id, bench) {
   if (bench && bench !== $("bench").value) { $("bench").value = bench; await loadTasks(); }
+  if (id !== chosen) resetRun();
   chosen = id; renderTasks();
   const li = document.querySelector(`#tasks li[data-id="${CSS.escape(id)}"]`); if (li) li.scrollIntoView({ block: "nearest" });
   const t = await getJSON(`/api/task?benchmark=${$("bench").value}&id=${encodeURIComponent(id)}`);
-  $("problemTitle").textContent = id; $("problemText").textContent = t.prompt; $("problemText").classList.remove("empty");
+  showProblem(id, t.prompt);
 }
 $("tasks").addEventListener("click", (e) => { const li = e.target.closest("li[data-id]"); if (li) choose(li.dataset.id); });
 $("search").addEventListener("input", renderTasks);
 $("diff").addEventListener("change", renderTasks);
-$("bench").addEventListener("change", () => { chosen = null; loadTasks(); });
+$("bench").addEventListener("change", () => { clearProblem(); loadTasks(); });
 $("random").addEventListener("click", () => { const s = shownTasks(); if (s.length) choose(s[Math.floor(Math.random() * s.length)].id); });
 
 // ------------------------------------------------------------------ one run: rendering
+const HERO = $("ladder").innerHTML;
+// Back to the empty stage: stops a run in progress, clears the previous ladder, narration and result.
+function resetRun() {
+  if (player.ctrl) player.ctrl.abort();
+  player.token++; player.queue = []; player.done = true; player.paused = false; player.rush = false;
+  setPlayer(false);
+  $("run").textContent = "▶ Run the ladder";
+  $("ladder").innerHTML = HERO; $("narr").innerHTML = ""; $("narrEmpty").hidden = false;
+  $("resultCard").hidden = true; cands = {};
+}
 function say(text) {
+  const narr = $("narr"); $("narrEmpty").hidden = true;
   const li = document.createElement("li");
-  li.innerHTML = `<span class="t">${String($("narr").children.length + 1).padStart(2, "0")}</span>${text}`;
-  const narr = $("narr"); narr.appendChild(li); narr.scrollTop = narr.scrollHeight;  // scroll the list, not the page
+  li.innerHTML = `<span class="t">${String(narr.children.length + 1).padStart(2, "0")}</span><span>${text}</span>`;
+  narr.appendChild(li); $("narrScroll").scrollTop = $("narrScroll").scrollHeight;  // scrolls the list, not the page
 }
 function buildLadder(ev) {
   runState = { tiers: ev.tiers, thresholds: ev.thresholds, score: ev.score };
   $("ladder").innerHTML = ev.tiers.map((t, k) => {
     const th = ev.thresholds[k];
     return `<div class="lane ${th === null ? "skipped" : ""}" id="lane${k}">
-      <div><div class="lane-name">${name(t)}</div><div class="lane-sub">${th === null ? "not used at this α" : `threshold λ = ${th}`}</div>
+      <div><div class="lane-name">${name(t)}</div><div class="lane-sub">${th === null ? "not used at this α" : `needs score ≥ ${th}`}</div>
       <div class="lane-status" id="status${k}"></div></div>
       <div class="cands" id="cands${k}"></div></div>`;
   }).join("");
@@ -507,16 +711,17 @@ function handle(ev) {
   switch (ev.type) {
     case "start": buildLadder(ev); $("narr").innerHTML = ""; $("resultCard").hidden = true; cands = {};
       say(`Policy <b>${esc(describe(ev.tiers, ev.thresholds))}</b>, certified at α = ${ev.alpha} (${ev.mode} mode).`); break;
-    case "problem": $("problemTitle").textContent = ev.id; $("problemText").textContent = ev.prompt; $("problemText").classList.remove("empty"); break;
+    case "problem": showProblem(ev.id, ev.prompt); break;
     case "tier": document.querySelectorAll(".lane").forEach((l) => l.classList.remove("active"));
-      $("lane" + k).classList.add("active"); $("lane" + k).scrollIntoView({ block: "nearest", behavior: "smooth" });
+      $("lane" + k).classList.add("active");
+      { const box = $("ladderScroll"); box.scrollTo({ top: Math.max(0, $("lane" + k).offsetTop - box.offsetTop - 8), behavior: "smooth" }); }
       say(`<b>${name(ev.tier_name)}</b>: accept a candidate only if it passes the checks and scores at least ${ev.threshold}; up to ${ev.max_draws} draws.`); break;
     case "draw": {
       const c = ev.cand; cands[c.id] = c;
       const el = document.createElement("div");
       el.className = "cand" + (c.checks_ok ? "" : " fail"); el.id = cid(c.id);
-      el.innerHTML = `<div><b>${c.kind === "repair" ? "repair" : "sample"} ${c.sample}${c.depth ? "." + c.depth : ""}</b></div>
-        <div class="k">${c.checks_ok ? "passes checks" + (c.cluster ? " · " + c.cluster : "") : "fails tests"}</div>
+      el.title = "Click to read this candidate's code";
+      el.innerHTML = `<div class="ct"><b><span class="mk ${c.checks_ok ? "okk" : "bad"}">${c.checks_ok ? "✓" : "✗"}</span> ${c.kind === "repair" ? "repair" : "sample"} ${c.sample}${c.depth ? "." + c.depth : ""}</b><span class="sc">${c.checks_ok ? "…" : "0.00"}</span></div>
         <div class="bar"><i style="width:0%"></i><b style="left:${100 * (runState.thresholds[k] ?? 0)}%"></b></div>`;
       el.addEventListener("click", () => openCand(c));
       $("cands" + k).appendChild(el);
@@ -526,6 +731,7 @@ function handle(ev) {
       ev.ids.forEach((id, i) => {
         const el = $(cid(id)); if (!el) return;
         el.querySelector(".bar i").style.width = (100 * Math.min(1, ev.scores[i])) + "%";
+        el.querySelector(".sc").textContent = ev.scores[i].toFixed(2);
         el.classList.toggle("best", i === ev.best);
       });
       const i = ev.best;
@@ -534,8 +740,8 @@ function handle(ev) {
     case "repair": say(`Ask ${name(ev.tier_name)} to repair its most promising failing candidate, showing it the failed test.`); break;
     case "accept": {
       const el = $(cid(ev.cand)); if (el) el.classList.add("accepted");
-      $("status" + k).textContent = "accepted here"; say(`<b>Accept</b> at ${name(ev.tier_name)}.`); break; }
-    case "escalate": $("status" + k).textContent = "escalated"; say(`No candidate reached the certified threshold: <b>escalate</b> to the next model.`); break;
+      $("status" + k).textContent = "accepted here"; $("status" + k).classList.add("acc"); say(`<b>Accept</b> at ${name(ev.tier_name)}.`); break; }
+    case "escalate": $("status" + k).textContent = "moved up"; say(`No candidate reached the certified threshold: <b>escalate</b> to the next model.`); break;
     case "abstain": say(`No rung could certify an answer: <b>abstain</b> (say "I don't know" rather than risk wrong code).`); break;
     case "result": showResult(ev); break;
     case "error": say(`<span class="err">${esc(ev.message)}</span>`); break;
@@ -546,12 +752,12 @@ function showResult(ev) {
   const hidden = ev.hidden_pass === true ? `<span class="pill ok">passes all hidden tests</span>`
     : ev.hidden_pass === false ? `<span class="pill bad">fails a hidden test</span>` : `<span class="pill na">hidden tests not run</span>`;
   $("verdict").innerHTML = (ev.accepted
-    ? `<div><div class="big ok">Answered by ${name(ev.tier)}</div><div style="margin-top:6px">${hidden} <span class="lane-sub">(ground truth, never seen by the ladder)</span></div></div>`
+    ? `<div><div class="big ok">Answered by ${name(ev.tier)}</div><div style="margin-top:4px">${hidden} <span class="hint">ground truth, never seen by the ladder</span></div></div>`
     : `<div class="big abs">Abstained</div>`) +
     `<div class="stats"><div class="stat"><div class="v">${ev.drawn}</div><div class="l">candidates drawn</div></div>
     <div class="stat"><div class="v">${ev.tokens.toLocaleString()}</div><div class="l">tokens</div></div>
-    <div class="stat"><div class="v">${Math.round(ev.cost).toLocaleString()}</div><div class="l">cost (tokens × model size in B)</div></div>
-    <div class="stat"><div class="v">${ev.calibration ? Math.round(ev.calibration.mean_cost).toLocaleString() : "n/a"}</div><div class="l">policy's mean cost per task</div></div></div>`;
+    <div class="stat"><div class="v">${Math.round(ev.cost).toLocaleString()}</div><div class="l">cost (tokens × model size)</div></div>
+    <div class="stat"><div class="v">${ev.calibration ? Math.round(ev.calibration.mean_cost).toLocaleString() : "n/a"}</div><div class="l">policy mean per task</div></div></div>`;
   $("guarantee").textContent = ev.guarantee || "";
   $("finalCode").textContent = ev.code || "(no code: the ladder abstained)";
 }
@@ -580,17 +786,16 @@ async function playLoop(token) {
     if (paced && player.steps) player.steps--;
     const ev = player.queue.shift(); handle(ev);
     if (!player.rush && paced) {
-      const pace = +$("speed").value;
       if (pace < 0) { player.paused = true; setPlayer(true); } else if (pace) await wait(pace);
     }
   }
-  if (token === player.token) { setPlayer(false); $("run").textContent = "Run the ladder"; }
+  if (token === player.token) { setPlayer(false); $("run").textContent = "▶ Run again"; }
 }
 async function runOne() {
   if (!current) { alert("No certified policy selected."); return; }
+  if ($("tabOne").getAttribute("aria-selected") !== "true") $("tabOne").click();
   const own = ownProblem();
-  const mode = document.querySelector("input[name=mode]:checked").value;
-  const body = { policy: current.id, mode, perm: +$("perm").value };
+  const body = { policy: current.id, mode, perm: runCount++ % 5 };  // a repeated run replays another sample order
   if (own) {
     let tests; try { tests = JSON.parse($("ownTests").value); } catch { alert("Tests must be valid JSON."); return; }
     body.problem = { prompt: $("ownPrompt").value, entry_point: $("ownEntry").value.trim(), tests }; body.mode = "live";
@@ -600,8 +805,8 @@ async function runOne() {
   }
   if (player.ctrl) player.ctrl.abort();
   const token = ++player.token, ctrl = new AbortController();
-  Object.assign(player, { queue: [], done: false, paused: +$("speed").value < 0, steps: +$("speed").value < 0 ? 1 : 0, rush: false, ctrl });
-  setPlayer(true); $("run").textContent = body.mode === "live" ? "Asking the models… (run again to restart)" : "Replaying… (run again to restart)";
+  Object.assign(player, { queue: [], done: false, paused: pace < 0, steps: pace < 0 ? 1 : 0, rush: false, ctrl });
+  setPlayer(true); $("run").textContent = body.mode === "live" ? "Asking the models…" : "Replaying…";
   playLoop(token);
   try {
     const r = await fetch("/api/run", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal: ctrl.signal });
@@ -621,7 +826,7 @@ async function* ndjson(r) {
 $("run").addEventListener("click", runOne);
 $("pause").addEventListener("click", () => {
   player.paused = !player.paused;
-  if (!player.paused && +$("speed").value < 0) $("speed").value = "300";  // resume from step mode at Normal pace
+  if (!player.paused && pace < 0) setPace(300);  // resume from manual mode at Normal pace
   setPlayer(true);
 });
 $("step").addEventListener("click", () => { player.paused = true; player.steps++; setPlayer(true); });
@@ -629,6 +834,9 @@ $("finish").addEventListener("click", () => { player.rush = true; });
 
 // ------------------------------------------------------------------ many problems
 const batch = { rows: [], token: 0, ctrl: null };
+const NS = [["25", "25"], ["50", "50"], ["100", "100"], ["250", "250"], ["0", "All"]];
+function setN(v) { batchN = +v; seg($("segN"), NS, String(v), setN); }
+setN(50);
 function stat(v, l, cls = "") { return `<div class="stat ${cls}"><div class="v">${v}</div><div class="l">${l}</div></div>`; }
 function renderBatch(final) {
   const rows = batch.rows, n = rows.length, N = batch.n || n, alpha = batch.alpha;
@@ -641,7 +849,7 @@ function renderBatch(final) {
     + stat(pct(n ? (n - ans.length) / n : null), `abstained (${n - ans.length})`, "warn")
     + stat(n ? Math.round(cost / n).toLocaleString() : "n/a", "mean cost per problem");
   // running share of accepted-but-wrong against alpha
-  const W = 400, H = 150, ymax = Math.max(alpha * 2, ...batch.trace, 0.01);
+  const W = 400, H = 140, ymax = Math.max(alpha * 2, ...batch.trace, 0.01);
   const pts = batch.trace.map((y, i) => `${(W * (i + 1) / Math.max(N, 1)).toFixed(1)},${(H - H * y / ymax).toFixed(1)}`).join(" ");
   const ya = (H - H * alpha / ymax).toFixed(1);
   $("riskChart").innerHTML = `<line x1="0" x2="${W}" y1="${ya}" y2="${ya}" stroke="var(--ink)" stroke-dasharray="5 4" stroke-width="1.2" vector-effect="non-scaling-stroke"/>
@@ -656,25 +864,23 @@ function renderBatch(final) {
 function batchRow(r) {
   const out = !r.accepted ? `<span class="pill abs">abstained</span>` : r.hidden_pass ? `<span class="pill ok">correct</span>` : `<span class="pill bad">wrong</span>`;
   const tr = document.createElement("tr");
-  tr.innerHTML = `<td>${esc(r.id)}${r.difficulty && r.difficulty !== "full" ? ` <span class="badge ${esc(r.difficulty)}">${esc(r.difficulty)}</span>` : ""}</td><td>${out}</td><td>${r.tier ? esc(SHORT[r.tier] || r.tier) : "-"}</td><td>${r.drawn}</td><td>${Math.round(r.cost).toLocaleString()}</td>`;
+  tr.innerHTML = `<td>${esc(r.id)}${r.difficulty ? " " + badge(r.difficulty) : ""}</td><td>${out}</td><td>${r.tier ? esc(SHORT[r.tier] || r.tier) : "-"}</td><td>${r.drawn}</td><td>${Math.round(r.cost).toLocaleString()}</td>`;
   tr.addEventListener("click", async () => {
-    document.querySelector("input[value=replay]").checked = true;
-    if (ownProblem()) $("tabBench").click();
-    await choose(r.id, r.benchmark); $("speed").value = "300"; runOne();
-    $("problemCard").scrollIntoView({ behavior: "smooth" });
+    mode = "replay"; if (ownProblem()) $("tabBench").click();
+    $("tabOne").click(); await choose(r.id, r.benchmark); if (pace <= 0) setPace(300); runOne();
   });
   $("bRows").appendChild(tr);
 }
+function showBatchParts(on) { for (const id of ["bProgWrap", "bCharts", "bTable", "bHint"]) $(id).hidden = !on; }
 $("batch").addEventListener("click", async () => {
   if (!current) { alert("No certified policy selected."); return; }
   if (batch.ctrl) batch.ctrl.abort();
   const token = ++batch.token, ctrl = new AbortController(); batch.ctrl = ctrl;
   Object.assign(batch, { rows: [], trace: [], n: 0, alpha: +current.alpha, tiers: current.tiers.filter((t, k) => current.thresholds[k] !== null) });
-  $("batchCard").hidden = false; $("bRows").innerHTML = ""; $("batch").disabled = true;
-  $("batchTitle").textContent = `Many problems · ${describe(current.tiers, current.thresholds)} · α = ${current.alpha}`;
+  showBatchParts(true); $("bRows").innerHTML = ""; $("batch").disabled = true;
+  $("batchTitle").textContent = `${describe(current.tiers, current.thresholds)} · α = ${current.alpha}`; $("batchTitle").className = "";
   $("bStats").innerHTML = `<span class="empty">Loading cached candidates…</span>`; $("riskChart").innerHTML = ""; $("rungBars").innerHTML = "";
-  $("batchCard").scrollIntoView({ behavior: "smooth" });
-  const body = { policy: current.id, n: +$("batchN").value, seed: Math.floor(Math.random() * 1e6), perm: +$("perm").value, benchmarks: $("batchBench").value.split(",") };
+  const body = { policy: current.id, n: batchN, seed: Math.floor(Math.random() * 1e6), perm: 0, benchmarks: $("batchBench").value.split(",") };
   let last = 0;
   try {
     const r = await fetch("/api/batch", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal: ctrl.signal });
@@ -697,7 +903,7 @@ $("batch").addEventListener("click", async () => {
 // ------------------------------------------------------------------ keyboard
 document.addEventListener("keydown", (e) => {
   if ((e.target instanceof Element && e.target.closest("input, textarea, select, button")) || e.metaKey || e.ctrlKey || e.altKey) return;
-  if (e.key === "Escape") $("drawer").classList.remove("open");
+  if (e.key === "Escape") { $("drawer").classList.remove("open"); closeLadder(); }
   else if (e.key === "r" || e.key === "R") { e.preventDefault(); runOne(); }
   else if (e.key === " " && !$("pause").disabled) { e.preventDefault(); $("pause").click(); }
   else if ((e.key === "ArrowRight" || e.key === "n") && !$("step").disabled) { e.preventDefault(); $("step").click(); }
@@ -705,6 +911,7 @@ document.addEventListener("keydown", (e) => {
 
 // ------------------------------------------------------------------ start
 (async () => {
+  showBatchParts(false);
   [catalog, live] = await Promise.all([getJSON("/api/catalog"), getJSON("/api/live")]);
   await loadSaved();
   if (catalog.length) renderBuilder();
