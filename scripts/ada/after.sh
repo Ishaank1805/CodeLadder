@@ -4,13 +4,18 @@
 set -u
 jobs="$1"; shift
 # squeue fails with "Invalid job id" once SLURM has forgotten a finished job; any other failure
-# (a busy controller) is retried rather than taken as "done".
+# (a busy controller) is retried rather than taken as "done". Each job is asked about on its own,
+# so one forgotten job does not hide another that is still queued or running.
 while true; do
-  if out=$(squeue -h -j "$jobs" -o %i 2>&1); then
-    [ -z "$out" ] && break
-  else
-    case "$out" in *"Invalid job id"*) break ;; esac
-  fi
+  alive=0
+  for j in ${jobs//,/ }; do
+    if out=$(squeue -h -j "$j" -o %i 2>&1); then
+      [ -n "$out" ] && alive=1
+    else
+      case "$out" in *"Invalid job id"*) ;; *) alive=1 ;; esac
+    fi
+  done
+  [ "$alive" -eq 0 ] && break
   sleep 60
 done
 echo "[after] $(date +%F' '%H:%M) jobs $jobs done; running: $*"
